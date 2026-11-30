@@ -76,7 +76,7 @@ export function statDefs(nation) {
   ].concat(n.unemployment == null ? [] : [
     {
       key: "unemployment", label: "Disoccupazione", name: "Tasso di disoccupazione", color: "#e8dcc0", iconId: "unemployment", emoji: "😐",
-      unit: "rate", description: "Disoccupati ÷ forze di lavoro.", source: nation?.vintage || "", value: n.unemployment ?? null,
+      unit: "rate", description: "Residenti di 25-64 anni in cerca di lavoro ÷ forze di lavoro.", source: "Censimento permanente ISTAT 2024", value: n.unemployment ?? null,
     },
   ]);
 }
@@ -182,7 +182,7 @@ function reportPopulation(rep, n, st, metros) {
     if (list.length < 2) return;
     const k = Math.min(3, Math.floor(list.length / 2));
     const top = list.slice(0, k), bottom = list.slice(-k).reverse();
-    groups.push({ title: `${what} che crescono di più`, rows: top.map((x) => row(x)) });
+    groups.push({ title: top.every((x) => x.v > 0) ? `${what} che crescono di più` : `${what} con la variazione più alta`, rows: top.map((x) => row(x)) });
     groups.push({ title: bottom.every((x) => x.v < 0) ? `${what} che si svuotano di più` : `${what} che crescono di meno`, rows: bottom.map((x) => row(x)) });
   };
   extremes(sorted(st, g), "Regioni");
@@ -435,7 +435,7 @@ export function initYieldReports(opts) {
 
   // The ranking's hint, plus (on the Regioni tab) which regions are ranked.
   function hintText(m) {
-    const parts = [m?.hint || ""];
+    const parts = [tab === "states" ? (m?.hint || "").replace(/;?\s*[Cc]ittà con (almeno|più di) [^.;]*abitanti\.?/, "").replace(/^(.+[^.])$/, "$1.") : m?.hint || ""];
     if (tab === "states" && current.rep.boards.statesNote) parts.push(current.rep.boards.statesNote);
     return parts.filter(Boolean).join(" ");
   }

@@ -365,7 +365,7 @@ export async function mount(ctx) {
       portBubbles.set(show === "both" || show === "ports" ? ports.filter((p) => fin(p.tons)).map((p) => ({ key: p.key, x: p.x, y: p.y, value: p.tons, color: PORT_COLOR, it: p })) : [], { vMax: pMax });
       airBubbles.set(show === "both" || show === "air" ? airports.filter((a) => fin(a.enplanements) && a.hub && a.hub !== "N").map((a) => ({ key: a.key, x: a.x, y: a.y, value: a.enplanements, color: AIR_COLOR, it: a })) : [], { vMax: aMax });
       sizeBox.innerHTML = (show === "both" || show === "ports" ? sizeLegend([1e6, 10e6, 50e6].filter((x) => x <= pMax * 1.2), (x) => 20 * Math.sqrt(x / pMax), (x) => `${count3(x)} t`, "Porti (blu): tonnellate") : "")
-        + (show === "both" || show === "air" ? sizeLegend([1e6, 10e6, 40e6].filter((x) => x <= aMax * 1.2), (x) => 16 * Math.sqrt(x / aMax), (x) => count3(x), "Aeroporti (oro): passeggeri, scali sopra le 100.000 persone") : "");
+        + (show === "both" || show === "air" ? sizeLegend([1e6, 10e6, 40e6].filter((x) => x <= aMax * 1.2), (x) => 16 * Math.sqrt(x / aMax), (x) => count3(x), "Aeroporti (oro): passeggeri") : "");
     }
     drawSites();
 

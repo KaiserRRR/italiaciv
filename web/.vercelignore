@@ -1,3 +1,9 @@
 dev
 .env*
 .gitignore
+api
+package.json
+privacy.html
+custodi-admin.html
+js/ext/custodi
+css/custodi.css

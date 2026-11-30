@@ -11,7 +11,7 @@ class OsmCap(Source):
         id="osm_cap",
         title="OpenStreetMap: indirizzi con CAP in 41 comuni",
         publisher="OpenStreetMap contributors",
-        homepage=URL,
+        homepage="https://www.openstreetmap.org/",
         license="ODbL 1.0, © OpenStreetMap contributors",
         description="Every address point or building with an addr:postcode tag inside 41 large comuni (lat, lon, CAP). "
         "They tell which postcodes a part of the city belongs to, so the CAP income can be carried to OMI zones: "

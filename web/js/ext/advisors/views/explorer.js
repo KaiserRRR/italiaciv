@@ -359,7 +359,7 @@ export async function mount(ctx) {
     srcEl.innerHTML = sourcesHtml(data, [...srcIds, "istat_popolazione"], [
       "Le colonne segnate con ≈ sono medie dei comuni pesate per abitanti: una buona guida, non la vera mediana dell'area.",
       `Popolazione: ${esc(data.vintage)}. PIL e occupati sono dei conti regionali Eurostat per provincia, contati dove si lavora e ripartiti tra i comuni per abitanti (stime).`,
-      "Le colonne che l'Italia non pubblica a questo livello (per esempio la disoccupazione) non compaiono.",
+      "Le colonne che l'Italia non pubblica a un certo livello non compaiono in quel livello.",
       ...(st.level === "counties" && data.countiesOffMap ? [`${int(data.countiesOffMap)} comuni sono più piccoli di un esagono: sono in tabella e nel grafico ma non si possono contornare sulla mappa.`] : []),
     ]);
   }

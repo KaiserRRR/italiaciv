@@ -168,6 +168,12 @@ def wet_cities(cities: list) -> set:
     return out
 
 
+def al_num(num: str) -> str:
+    """"all'8", "all'11", "al 7": the preposition before a number written in digits."""
+    whole = num.split(",")[0].replace(".", "")
+    return f"all'{num}" if whole.startswith("8") or whole == "11" else f"al {num}"
+
+
 def it_num(x: float, nd: int = 0) -> str:
     """Italian digit grouping and decimal comma: 359.258 / 50,9."""
     s = f"{x:,.{nd}f}"
@@ -218,7 +224,7 @@ def build() -> None:
             top = sorted(us, key=lambda u: -u[0])
             names = ", ".join(u[1] for u in top[:2])
             home = xy_of.get(top[0][2])
-            ev[sll].append(district("campus", sub, n, f"{names}: {it_num(n)} iscritti, pari al {it_num(100 * n / pop[sll])}% dei residenti", home))
+            ev[sll].append(district("campus", sub, n, f"{names}: {it_num(n)} iscritti, pari {al_num(it_num(100 * n / pop[sll]))}% dei residenti", home))
     visits: dict[str, list] = {}
     for w in wonders.get("wonders", []):
         v = (w.get("metrics") or {}).get("visits")

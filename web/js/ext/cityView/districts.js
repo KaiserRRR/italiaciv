@@ -205,9 +205,10 @@ function topTable(row, ddata) {
   const top = row?.top || [];
   if (!top.length) return "";
   const max = Math.max(...top.map((t) => t.lq || 0), 1);
+  const hasPay = top.some((t) => t.avg_pay != null), hasYear = top.some((t) => t.oty_pct != null);
   return `<h4 class="cv-h4">Settori più specializzati <span class="muted">per quoziente di localizzazione</span></h4>
-  <div class="cv-top" role="table" aria-label="Settori più specializzati">
-    <div class="cv-top-r cv-top-hd" role="row"><span role="columnheader">Settore</span><span role="columnheader">Occupati</span><span role="columnheader">×ITA</span><span role="columnheader">Paga</span><span role="columnheader">1 anno</span></div>
+  <div class="cv-top${hasPay || hasYear ? "" : " cv-top-3"}" role="table" aria-label="Settori più specializzati">
+    <div class="cv-top-r cv-top-hd" role="row"><span role="columnheader">Settore</span><span role="columnheader">Occupati</span><span role="columnheader">×ITA</span>${hasPay ? `<span role="columnheader">Paga</span>` : ""}${hasYear ? `<span role="columnheader">1 anno</span>` : ""}</div>
     ${top.map((t) => {
       const title = ddata.industries?.[t.naics]?.title || `ATECO ${t.naics}`;
       const lb = !!t.lower_bound;
@@ -215,8 +216,8 @@ function topTable(row, ddata) {
         <span role="cell" class="cv-top-n">${esc(title)}<i style="width:${((Math.log(1 + (t.lq || 0)) / Math.log(1 + max)) * 100).toFixed(1)}%"></i></span>
         <span role="cell">${ge(lb)}${compact(t.emp)}</span>
         <span role="cell"><b>${t.lq != null ? `${ge(lb)}${num(t.lq, 1)}` : "–"}</b></span>
-        <span role="cell">${money(t.avg_pay)}</span>
-        <span role="cell" class="${t.oty_pct == null ? "" : t.oty_pct >= 0 ? "good" : "bad"}">${signed(t.oty_pct)}</span></div>`;
+        ${hasPay ? `<span role="cell">${money(t.avg_pay)}</span>` : ""}
+        ${hasYear ? `<span role="cell" class="${t.oty_pct == null ? "" : t.oty_pct >= 0 ? "good" : "bad"}">${signed(t.oty_pct)}</span>` : ""}</div>`;
     }).join("")}
   </div>`;
 }

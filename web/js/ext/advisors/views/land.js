@@ -161,7 +161,7 @@ export function mount(ctx) {
   drawFood();
 
   el.insertAdjacentHTML("beforeend", sourcesHtml(data, ["worldcover", "eurostat_conti"], [
-    "La copertura del suolo è ESA WorldCover 2021 letta a circa 300 m e mediata su esagoni di 5 km: i dettagli piccoli (i campi di una valle, un paese) si confondono coi dintorni.",
+    "La copertura del suolo è ESA WorldCover 2021 letta a circa 300 m e mediata su esagoni larghi 10 km: i dettagli piccoli (i campi di una valle, un paese) si confondono coi dintorni.",
     "WorldCover non distingue i pascoli dai prati né le conifere dalle latifoglie: i prati comprendono pascoli, parchi e prati d'alta quota.",
     "Gli occupati in agricoltura vengono dai conti regionali Eurostat per provincia (dove si lavora) e comprendono silvicoltura e pesca; sotto la provincia sono ripartiti per abitanti.",
   ]));

@@ -26,7 +26,7 @@ class OsmBatterie(Source):
         id="osm_batterie",
         title="Accumuli a batteria mappati in OpenStreetMap",
         publisher="OpenStreetMap contributors (via Overpass API)",
-        homepage=URL,
+        homepage="https://www.openstreetmap.org/",
         license="ODbL (© OpenStreetMap contributors)",
         description="Elenco PARZIALE degli impianti di accumulo a batteria in Italia: solo quelli che i volontari hanno "
         "mappato in OpenStreetMap (elementi power=plant con plant:source, plant:storage o plant:method = battery, "

@@ -133,7 +133,7 @@ class DpcEmergenze(Source):
         id="dpc_emergenze",
         title="Stati di emergenza di rilievo nazionale (tabelle art. 42 d.lgs. 33/2013)",
         publisher="Presidenza del Consiglio dei Ministri, Dipartimento della Protezione Civile",
-        homepage="https://www.protezionecivile.gov.it/it/amministrazione-trasparente/interventi-straordinari-e-di-emergenza/",
+        homepage="https://www.protezionecivile.gov.it/it/",
         license="Not stated on the files or the page",
         description="Every national state of emergency declared by the Council of Ministers since May 2013 (plus a "
         "few older ones still open), by region and province as written in the declaration, with the event, the "

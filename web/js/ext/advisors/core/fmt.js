@@ -10,7 +10,11 @@ export { compact, dollars, int, money, pct };
 const dc = (s) => String(s).replace(".", ",");
 const fx = (v, d) => dc(v.toFixed(d));
 
-export const signedPct = (g, d = 1) => (fin(g) ? `${g >= 0 ? "+" : "−"}${fx(Math.abs(g * 100), d)}%` : "–");
+export const signedPct = (g, d = 1) => {
+  if (!fin(g)) return "–";
+  const t = fx(Math.abs(g * 100), d);
+  return /^0([.,]0+)?$/.test(t) ? `${t}%` : `${g >= 0 ? "+" : "−"}${t}%`;
+};
 
 // Counts to three significant figures (1,12 mln vs 1,11 mln rather than 1,1 mln twice).
 export function count3(n) {

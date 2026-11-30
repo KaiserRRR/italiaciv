@@ -55,6 +55,7 @@ const COUNTY_IT = {
   amenities: ["Indice di salute", "Indice di salute della provincia (BES ISTAT; 100 = provincia media), vedi la lente Salute."],
   faith: ["Luoghi di culto", "Luoghi di culto mappati in OpenStreetMap ogni 10.000 abitanti."],
   gdp: ["PIL (stima)", "PIL della provincia ripartito per abitanti (Eurostat NUTS 3): una stima."],
+  homeownership: ["Case di proprietà", "Famiglie che vivono in una casa di proprietà (censimento 2011 per comune; dato provinciale 2021 dove manca)."],
 };
 const UNIT_IT = {
   people: "persone", "people / km²": "abitanti / km²", "€ per taxpayer": "€ per contribuente", years: "anni", "share of residents": "quota dei residenti",
@@ -507,7 +508,7 @@ const CZ = [
   ["workforce", "clerk", "Impiegati"], ["workforce", "service", "Commercio e servizi"], ["workforce", "farmer", "Agricoltori e pescatori"],
   ["workforce", "builder", "Artigiani e operai specializzati"], ["workforce", "maker", "Conduttori di impianti e conducenti"], ["workforce", "laborer", "Professioni non qualificate"],
   ["workforce", "healer", "Professioni sanitarie"],
-  ["age", "child", "Under 18"], ["age", "young", "Giovani adulti (18-34)"], ["age", "elder", "Anziani (65+)"],
+  ["age", "child", "Sotto i 18"], ["age", "young", "Giovani adulti (18-34)"], ["age", "elder", "Anziani (65+)"],
   ["commute", "drove_alone", "In auto, alla guida"], ["commute", "transit", "Mezzi pubblici"], ["commute", "walk", "A piedi"], ["commute", "home", "Da casa"],
   ["education", "less_than_hs", "Al massimo licenza media"], ["education", "graduate", "Titoli post-laurea"],
   ["nativity", "born_in_state", "Nati in Italia"], ["nativity", "foreign_born", "Nati all'estero"],

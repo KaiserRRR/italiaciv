@@ -379,8 +379,9 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 /* The details toggle only matters beside a docked dashboard (advisors), where the legend is a compact strip at the
    top right of the map instead of a card over the south-east. */
 .lg-more { display: none; width: 20px; height: 20px; font-size: 14px; line-height: 1; }
+.legend.expanded .desc { max-height: none; display: block; -webkit-line-clamp: unset; }
 @media (min-width: 701px) {
-  body.dock-open .lg-more { display: inline-grid; place-items: center; }
+  .lg-more { display: inline-grid; place-items: center; }
   body.dock-open #legend { position: absolute; right: 0; bottom: calc(100vh - 12px - var(--topbar-h) - 10px); transform: translateY(100%); }
   body.dock-open #legend:not(.expanded) { width: 230px; padding: 5px 8px 4px; }
   body.dock-open #legend:not(.expanded) .lg-ic { width: 20px; height: 20px; }

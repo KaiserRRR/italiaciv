@@ -35,7 +35,7 @@ const COMP_GROUPS = [
   { id: "other", label: "Altro", ids: ["other", "altro"] },
 ];
 const TIER_LABEL = { major: "Grande", base: "Base", site: "Sito" };
-const AREA_CAP = 3000; // km²: circles stop growing here (a few ranges are 10,000 km²+)
+const AREA_CAP = 150; // km²: circles stop growing here (the largest Italian site is about 130 km²)
 const STEEL_RAMP = ["#141b26", "#2a3a52", "#46627f", "#6f91ad", "#a9c3d6", "#eef4f8"];
 const SPEND_RAMP = ["#1b1410", "#3e2a1c", "#6e4626", "#a66f34", "#d9a457", "#f8e2a6"];
 
@@ -142,7 +142,7 @@ export async function mount(ctx) {
   iBody.appendChild(stateChip);
   stateChip.addEventListener("click", (e) => { if (e.target.closest("[data-clear-state]")) setState(null); });
   const legend = mk("div");
-  legend.innerHTML = sizeLegend([100, 1000, AREA_CAP], (v) => 14 * Math.sqrt(v / AREA_CAP), (v) => `${int(v)} km²`, "Area del cerchio = superficie dentro il perimetro");
+  legend.innerHTML = sizeLegend([10, 50, AREA_CAP], (v) => 14 * Math.sqrt(v / AREA_CAP), (v) => `${int(v)} km²`, "Area del cerchio = superficie dentro il perimetro");
   iBody.appendChild(legend);
   const instTable = createTable(iBody, {
     caption: "Installazioni militari", search: "Cerca installazioni, regioni", rank: true, maxHeight: 280,

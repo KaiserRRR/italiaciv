@@ -13,12 +13,14 @@ export const MISURA = {
   reddito: { label: "Reddito medio (stima)", short: "Reddito", of: "il reddito", unit: "€ all'anno per contribuente", text: (v) => `${n0(r100(v))} €`, full: (v) => `${n0(r100(v))} € all'anno`, hint: "all'anno per contribuente" },
 };
 export const INCOME_NOTE = "Stima: redditi IRPEF 2023 per CAP (MEF) riportati sulle zone con gli indirizzi OpenStreetMap. Non è un dato ufficiale per zona.";
-export const NO_ESTIMATE = "stima non disponibile: troppo pochi indirizzi";
+export const NO_ESTIMATE = "stima non disponibile, perché in questa zona OpenStreetMap ha troppo pochi indirizzi con il CAP";
+export const NO_VALUE = "dato non pubblicato dall'OMI per questa zona";
 
 // Price and rent are the middle of the min-max range of the zone's reference home type; the gross yield needs both.
 export function measures(z) {
   const price = mid(z.b), rent = mid(z.r);
-  return { prezzo: price, affitto: rent, rendimento: price && rent ? (rent * 12 * 100) / price : null, reddito: z.w ? z.w[0] : null };
+  const r1 = (v) => Math.round(v * 10) / 10;
+  return { prezzo: price ? r10(price) : price, affitto: rent ? r1(rent) : rent, rendimento: price && rent ? r1((rent * 12 * 100) / price) : null, reddito: z.w ? r100(z.w[0]) : null };
 }
 
 // min / max / sorted values per measure, and a zone's rank (1 = highest)

@@ -26,7 +26,7 @@ export function initSearch(opts) {
   (opts.states || []).forEach((s, index) => {
     if (!s) return;
     entries.push({ kind: "state", index, name: s.name, n: norm(s.name), full: norm(s.abbr), abbr: (s.abbr || "").toLowerCase(),
-      pop: s.population || 0, sub: "State", label: s.name });
+      pop: s.population || 0, sub: "Regione", label: s.name });
   });
 
   // "Quartieri di …": the comuni with OMI zones (index.json of the Quartieri view), loaded when the box is first used
@@ -50,6 +50,7 @@ export function initSearch(opts) {
     if ((" " + e.n).includes(" " + q)) return 2;
     if ((" " + e.full).includes(" " + q)) return 3;
     if (e.n.includes(q)) return 4;
+    if (q.length >= 4 && e.n.replace(/ /g, "").startsWith(q.replace(/ /g, ""))) return 5;
     if (e.full.includes(q)) return 5;
     return -1;
   }

@@ -19,7 +19,7 @@ class EurostatConti(Source):
         id="eurostat_conti",
         title="Regional economic accounts by NUTS 3: GDP, gross value added and employment by industry",
         publisher="Eurostat, from ISTAT's territorial accounts",
-        homepage="https://ec.europa.eu/eurostat/web/national-accounts/data/database",
+        homepage="https://ec.europa.eu/eurostat/web/national-accounts/database",
         license="Eurostat: free re-use with acknowledgement of the source",
         description="For each Italian province: GDP at current market prices, gross value added at basic prices by "
         "industry (NACE groups) in million euro, and employed persons by industry counted where they work "

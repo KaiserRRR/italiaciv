@@ -10,7 +10,7 @@ const ROWS = [
     [["Rotella", "+", "–"], "Ingrandisci e rimpicciolisci"],
     [["Doppio clic"], "Ingrandisci un punto"],
     [["Due dita"], "Pizzica per lo zoom, trascina per spostare"],
-    [["Minimap"], "Clicca o trascina per saltare"],
+    [["Minimappa"], "Clicca o trascina per saltare"],
   ]],
   ["Esplorare", [
     [["Clic su città"], "Apri la città"],

@@ -53,29 +53,42 @@ def load_interim(name: str) -> Any:
     return load_interim_payload(name)["data"]
 
 
-TRANSLATED = {"sources.json", "world.json"}  # files whose English notes the Almanac shows to people
+# English notes written by the sources and the build steps; the site is Italian, so they are replaced on the way out.
+# Everything in sources.json and world.json is prose. In the other files a string is replaced only under a prose
+# key or when it is a long sentence: short values such as units, tiers and labels are keys the frontend looks up.
+WHOLE_FILE = {"sources.json", "world.json"}
+PROSE_KEYS = {
+    "description", "detail", "note", "rule", "text", "caveats", "county_note", "path_note", "publisher", "license",
+    "vintage", "title", "used_for", "listed_as", "personnel_scope", "acs_scope", "ranges", "installations",
+    "components", "names", "universities", "roads", "rail", "ports", "airports", "road_goods",
+}
+LONG_SENTENCE = 60
 
 
 def _translations() -> dict[str, str]:
-    path = Path(__file__).with_name("traduzioni_it.json")
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    table: dict[str, str] = {}
+    for name in ("traduzioni_it.json", "traduzioni_it_testi.json"):
+        path = Path(__file__).with_name(name)
+        if path.exists():
+            table.update(json.loads(path.read_text(encoding="utf-8")))
+    return table
 
 
-def translate(data: Any, table: dict[str, str]) -> Any:
-    """Replace whole strings found in `table`. Registry and terrain notes are written in English in the sources;
-    the site is Italian, so the two files that print them go through this on the way out."""
+def translate(data: Any, table: dict[str, str], whole: bool = True, key: str | None = None) -> Any:
     if isinstance(data, str):
-        return table.get(data, data)
+        if whole or key in PROSE_KEYS or (len(data) > LONG_SENTENCE and " " in data):
+            return table.get(data, data)
+        return data
     if isinstance(data, dict):
-        return {k: translate(v, table) for k, v in data.items()}
+        return {k: translate(v, table, whole, k) for k, v in data.items()}
     if isinstance(data, list):
-        return [translate(v, table) if isinstance(v, (str, dict, list)) else v for v in data]
+        return [translate(v, table, whole, key) if isinstance(v, (str, dict, list)) else v for v in data]
     return data
 
 
 def write_web(name: str, data: Any) -> None:
-    if name in TRANSLATED:
-        data = translate(data, _translations())
+    if name.endswith(".json") and not name.startswith("quartieri/"):
+        data = translate(data, _translations(), whole=name in WHOLE_FILE)
     text = json.dumps(data, separators=(",", ":"), allow_nan=False)
     atomic_write_text(WEB_DATA / name, text)
     print(f"    → web/data/{name} ({len(text) / 1e3:.0f} kB)")

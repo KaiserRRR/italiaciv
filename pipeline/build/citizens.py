@@ -282,8 +282,8 @@ def build() -> None:
             "specialist_high": SPECIALIST_HIGH, "specialist_low": SPECIALIST_LOW, "min_share": MIN_SHARE,
             "max_high": MAX_HIGH, "max_low": MAX_LOW,
             "text": f"Le figure sono arrotondate col metodo dei resti più grandi, così ogni riga torna esatta. Una "
-                    f"categoria «spicca» quando la sua quota è almeno {SPECIALIST_HIGH:g} volte o al massimo "
-                    f"{SPECIALIST_LOW:g} volte quella nazionale (le categorie sotto l'{MIN_SHARE:.0%} sia qui sia in "
+                    f"categoria «spicca» quando la sua quota è almeno {f'{SPECIALIST_HIGH:g}'.replace('.', ',')} volte o al massimo "
+                    f"{f'{SPECIALIST_LOW:g}'.replace('.', ',')} volte quella nazionale (le categorie sotto l'{MIN_SHARE:.0%} sia qui sia in "
                     f"Italia non contano). Le professioni sono quelle della regione (il censimento 2021 non le pubblica "
                     f"per comune), i luoghi di nascita quelli della provincia; età, mezzi di trasporto e titoli di "
                     f"studio sono dei comuni del sistema locale. Il pendolarismo è del 2011 e conta chi esce ogni giorno.",

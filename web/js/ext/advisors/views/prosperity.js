@@ -22,7 +22,7 @@ export function mount(ctx) {
     { label: "Reddito per contribuente", value: dollars(n.median_income), sub: "MEF, IRPEF 2023" },
     { label: "Valore delle case", value: fin(n.home_value) ? `${dollars(n.home_value)}/m²` : "–", sub: fin(m2(n.median_income, n.home_value)) ? `un anno di reddito = ${m2txt(m2(n.median_income, n.home_value))}` : "OMI 2026" },
     hasUnemp
-      ? { label: "Disoccupazione", value: pct(n.unemployment), sub: data.vintage }
+      ? { label: "Disoccupazione", value: pct(n.unemployment), sub: "Censimento permanente ISTAT 2024, 25-64 anni" }
       : { label: "Occupazione 25-64", value: pct(n.employment_rate), sub: "ISTAT 2023" },
   ]));
 

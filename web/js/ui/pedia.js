@@ -1,6 +1,6 @@
 // The Almanac: what every number means and exactly where it comes from.
 import { resolveTables } from "../terrain.js";
-import { esc } from "../format.js";
+import { esc, resourceUnit } from "../format.js";
 import { parseHex, luminance } from "../color.js";
 import { icon, glyph } from "./icon.js";
 
@@ -19,6 +19,12 @@ export function initPedia(data) {
   const srcName = (id) => data.sources?.find((s) => s.id === id)?.title || id || "";
   let restoreFocus = null;
 
+  const fileSize = (b) => (!b ? "–" : b < 50000 ? `${Math.max(1, Math.round(b / 1000)).toLocaleString("it-IT")} kB` : `${(b / 1e6).toFixed(1).replace(".", ",")} MB`);
+  const lensScale = (l) => {
+    if (l.format === "category") return `Categorie: ${(l.categories || []).map((c) => c.name).join(", ")} · ${esc(l.unit)}`;
+    const v = (x) => (l.format === "pct" ? `${(x * 100).toLocaleString("it-IT", { maximumFractionDigits: 1 })}%` : x.toLocaleString("it-IT"));
+    return `Scala: ${l.scale === "log" ? "logaritmica" : "lineare"}, da ${v(l.domain[0])} a ${v(l.domain[1])} · ${esc(l.unit)}`;
+  };
   const h2 = (ic, fb, text) => `<h2>${icon(ic, fb, { size: 24 })}<span>${esc(text)}</span></h2>`;
 
   const pages = {
@@ -60,8 +66,7 @@ export function initPedia(data) {
       comunali ISTAT 2023; <b>valore delle case</b> e <b>affitti</b> dalle quotazioni OMI del 1° semestre 2026 in €/m²; <b>fibra</b>
       da AGCOM; il <b>tempo per andare al lavoro</b> dal censimento 2011. <b>Over 65</b> e <b>residenti stranieri</b> sono
       quote dei residenti al 1° gennaio 2025 (ISTAT). Accanto a ogni valore c'è quello dell'Italia intera. La
-      disoccupazione per comune è pubblicata dal censimento ISTAT, ma il server dei dati ISTAT non era leggibile per
-      questa versione: la riga non compare.</p>`,
+      <b>disoccupazione</b> viene dal censimento permanente ISTAT 2024 e riguarda i residenti di 25-64 anni.</p>`,
     Risorse: () => {
       const r = data.resources;
       if (!r?.types?.length) return `${h2("resources", "⛏️", "Risorse")}<p class="muted">Questa versione dei dati non ha risorse.</p>`;
@@ -79,7 +84,7 @@ export function initPedia(data) {
         <tr><th></th><th>Tipo</th><th>Che cosa conta</th><th>Siti</th></tr>
         ${r.types.filter((t) => (t.category || "other") === c).map((t) => `<tr>
           <td class="ic"><span class="res-ic" style="background:${esc(t.color || "#24384f")};color:${inkOn(t.color)}">${glyph(t, 20)}</span></td>
-          <td class="nm"><b>${esc(t.name)}</b>${t.unit ? `<br><span class="muted">valore in ${esc(t.unit)}</span>` : ""}</td>
+          <td class="nm"><b>${esc(t.name)}</b>${t.unit ? `<br><span class="muted">valore in ${esc(resourceUnit(t))}</span>` : ""}</td>
           <td>${esc(t.description || "")}<br><span class="muted">Fonte: ${esc(srcName(t.source))}</span></td>
           <td class="num">${count.get(t.id) || 0}</td></tr>`).join("")}</table>`).join("")}`;
     },
@@ -101,7 +106,7 @@ export function initPedia(data) {
       <h4>${icon("l-forest", "🌲", { size: 16 })} Copertura del suolo</h4>
       <p>Il colore di base di ogni esagono è il gruppo di copertura prevalente (ESA WorldCover 2021, circa 400 punti per
       esagono). I simboli piccoli mostrano il resto: gli alberi crescono con la quota di bosco, campi, canne, arbusti e
-      ciuffi d'erba segnano coltivi, zone umide, macchia e prati. Le regole sono in inglese, come nei dati.</p>
+      ciuffi d'erba segnano coltivi, zone umide, macchia e prati.</p>
       <table>${t.cover.filter((x) => x.id > 0 && !/^Not used/.test(x.rule || "")).map(row).join("")}</table>
       <h4>Rilievo</h4>
       <table>${t.relief.map(row).join("")}</table>
@@ -126,18 +131,17 @@ export function initPedia(data) {
           <div class="lens-entry"><div class="le-ic">${glyph(l, 26)}</div><div>
           <h4>${esc(l.name)}</h4><p>${esc(l.description)}${l.note ? `<br><i>${esc(l.note)}</i>` : ""}<br>
           <i class="le-ramp" style="background:linear-gradient(90deg, ${(l.ramp || []).map(esc).join(",")})"></i>
-          <span class="muted">Scala: ${l.scale === "log" ? "logaritmica" : "lineare"}, ${l.domain[0].toLocaleString("it-IT")}–${l.domain[1].toLocaleString("it-IT")} ${esc(l.unit)}${
+          <span class="muted">${lensScale(l)}${
             l.higher_is === "good" ? " · più alto è meglio" : l.higher_is === "bad" ? " · più alto è peggio" : ""}${l.source ? " · " + esc(srcName(l.source)) : ""}</span></p></div></div>`).join("")}`;
       }).join("")}`,
     Fonti: () => `
       ${h2("pedia", "📖", "Fonti")}
-      <p class="muted">Le descrizioni delle fonti sono in inglese, come nel progetto originale.</p>
       ${data.sources.map((s) => `
         <h4>${esc(s.title)}</h4>
         <p>${esc(s.description)}<br>
         <span class="muted">${esc(s.publisher)} · ${esc(s.license)}${s.vintage ? " · " + esc(s.vintage) : ""} ·
         <a href="${esc(s.homepage)}" target="_blank" rel="noopener">sito</a></span></p>
-        <table>${(s.files || []).map((f) => `<tr><td><code>${esc(f.url)}</code></td><td class="muted" style="white-space:nowrap">${esc((f.retrieved || "").slice(0, 10))}<br>${((f.bytes || 0) / 1e6).toFixed(1).replace(".", ",")} MB</td></tr>`).join("")}</table>`).join("")}`,
+        <table>${(s.files || []).map((f) => `<tr><td><code>${esc(f.url)}</code></td><td class="muted" style="white-space:nowrap">${esc((f.retrieved || "").slice(0, 10))}<br>${fileSize(f.bytes)}</td></tr>`).join("")}</table>`).join("")}`,
   };
   // Names other modules (and old links) use for the pages.
   const ALIAS = { "About this map": "Questa mappa", Yields: "Rese", States: "Regioni", Terrain: "Terreno", Lenses: "Lenti", Resources: "Risorse", Sources: "Fonti" };

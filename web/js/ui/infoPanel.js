@@ -44,8 +44,8 @@ export function statRow(ic, fallback, label, v, nv, fmt, higherIsGood) {
 // Italian edition: rows only for the figures Italy has (a row of dashes says nothing).
 export function amenities(o, n) {
   const perM2 = (x) => (x == null ? "–" : `${dollars(x)}/m²`);
-  const rentM2 = (x) => (x == null ? "–" : `${x.toFixed(2).replace(".", ",")} €/m²`);
-  const mins = (x) => (x == null ? "–" : `${x.toFixed(0)} min`);
+  const rentM2 = (x) => (x == null ? "–" : `${x.toFixed(2).replace(".", ",")} €/m²`);
+  const mins = (x) => (x == null ? "–" : `${x.toFixed(0)} min`);
   const rows = [
     ["unemployment", "😐", "Disoccupazione", o.unemployment, n.unemployment, (x) => pct(x), false],
     ["unemployment", "💼", "Tasso di occupazione 25-64", o.employment_rate, n.employment_rate, (x) => pct(x), true],
@@ -81,9 +81,10 @@ export function industries(o, nation, limit = 0) {
       const share = v / total;
       const nShare = (n.jobs?.[k] || 0) / nTotal;
       const lq = nShare > 0 ? share / nShare : 1;
-      const tip = `Quota di occupati ${lq.toFixed(1)}× quella nazionale`;
-      const badge = lq >= 1.3 ? `<span class="lq hi" title="${tip}">×${lq.toFixed(1)}</span>`
-        : lq <= 0.6 ? `<span class="lq lo" title="${tip}">×${lq.toFixed(1)}</span>` : "";
+      const lqT = lq.toFixed(1).replace(".", ",");
+      const tip = `Quota di occupati ${lqT}× quella nazionale`;
+      const badge = lq >= 1.3 ? `<span class="lq hi" title="${tip}">×${lqT}</span>`
+        : lq <= 0.6 ? `<span class="lq lo" title="${tip}">×${lqT}</span>` : "";
       return `<div class="ind"><span aria-hidden="true">${icon(`i-${k}`, DISTRICT_ICON[k] || "•")}</span>
         <span>${esc(nation.industries?.[k] || k)}${badge}</span><span class="n">${compact(v)} · ${pct(share, 0)}</span>
         <div class="bar"><i style="width:${(share / maxShare) * 100}%;background:${lq >= 1.3 ? "#9fd76a" : "#c9a45c"}"></i></div></div>`;

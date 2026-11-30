@@ -4,7 +4,7 @@ import { css, rampColor } from "../../color.js";
 import { RAMP, title, distinctShortNames } from "./names.js";
 import { decodeRings, ringsArea, ringsBBox, labelPoint } from "./geo.js";
 import { createMapView } from "./mapview.js";
-import { MISURE, MISURA, INCOME_NOTE, NO_ESTIMATE, measures, misureOf, statsOf, relative } from "./metrics.js";
+import { MISURE, MISURA, INCOME_NOTE, NO_ESTIMATE, NO_VALUE as NO_OMI, measures, misureOf, statsOf, relative } from "./metrics.js";
 import { zoneCard, comuneCard } from "./card.js";
 
 const DATA = new URL("../../../data/quartieri/", import.meta.url).href;
@@ -105,7 +105,8 @@ export function createView({ onClose, onState }) {
     const m = st.misura, M = MISURA[m], med = st.med[m];
     const inc = m === "reddito";
     el.legend.classList.toggle("wide", inc);
-    const extra = inc ? `${st.zones.some((q) => q.v[m] == null) ? `<div class="qv-lg-nd"><i aria-hidden="true"></i>Grigio: ${NO_ESTIMATE}</div>` : ""}<div class="qv-lg-n">${INCOME_NOTE}</div>` : "";
+    const grey = st.zones.some((q) => q.v[m] == null) ? `<div class="qv-lg-nd"><i aria-hidden="true"></i>Grigio: ${inc ? NO_ESTIMATE : NO_OMI}</div>` : "";
+    const extra = inc ? `${grey}<div class="qv-lg-n">${INCOME_NOTE}</div>` : grey;
     if (s.min == null) { el.legend.innerHTML = `<div class="qv-lg-t"><b>${M.label}</b></div><span class="qv-lg-s">Nessun dato in questo comune.</span>${extra}`; return; }
     const flat = s.max === s.min;
     const bar = flat ? NEUTRAL : `linear-gradient(90deg,${RAMP.map((c, k) => `${css(c)} ${(k / (RAMP.length - 1)) * 100}%`).join(",")})`;
@@ -115,7 +116,7 @@ export function createView({ onClose, onState }) {
       <div class="qv-lg-bar" style="background:${bar}">${pos != null ? `<i style="left:${pos}%"></i>` : ""}</div>
       <div class="qv-lg-v">${flat ? `<span><small>Unico valore</small>${M.text(s.min)}</span>` : `<span><small>Minimo</small>${M.text(s.min)}</span>
         <span><small>${inc ? "Media comune" : "Mediana"}</small>${med == null ? "–" : M.text(med)}</span><span><small>Massimo</small>${M.text(s.max)}</span>`}</div>
-      <div class="qv-lg-s">${st.stats[m].vals.length > 2 ? `Colori per posizione tra le zone di ${esc(st.data.name)}: ogni colore copre lo stesso numero di zone` : `Colori relativi a ${esc(st.data.name)}`}</div>${extra}`;
+      <div class="qv-lg-s">${st.stats[m].vals.length > 2 ? `Colori per posizione tra le zone di ${esc(st.data.name)}: ogni colore copre lo stesso numero di zone` : `Colori relativi al comune di ${esc(st.data.name)}`}</div>${extra}`;
   }
 
   // --- card ------------------------------------------------------------------------------------------------------
@@ -202,6 +203,7 @@ export function createView({ onClose, onState }) {
     st.stats = statsOf(st.zones);
     st.med = { prezzo: data.median?.b ?? null, affitto: data.median?.r ?? null, rendimento: data.median?.y ?? null, reddito: data.income?.avg ?? null };
     st.misure = misureOf(data);
+    const noIncome = st.misura === "reddito" && !st.misure.includes("reddito");
     if (!st.misure.includes(st.misura)) st.misura = "prezzo";
     st.dir = "desc";
     const drawn = st.zones.filter((q) => q.rings.length).sort((a, b) => b.area - a.area);
@@ -210,7 +212,7 @@ export function createView({ onClose, onState }) {
     recolor();
     const key = zona && byKey().has(zona) ? zona : null;
     el.map.classList.toggle("qv-nogeo", !drawn.length);
-    showMsg(drawn.length ? "" : "I contorni di questo comune non sono pubblicati: le quotazioni sono nell'elenco a destra.");
+    showMsg(drawn.length ? (noIncome ? `Il reddito per zona esiste solo in 41 grandi comuni: per ${data.name} mostro il prezzo.` : "") : "I contorni di questo comune non sono pubblicati: le quotazioni sono nell'elenco a destra.");
     requestAnimationFrame(() => {
       map.resize();
       const b = data.bbox;
@@ -302,7 +304,7 @@ export function createView({ onClose, onState }) {
 
   let indexLoad = null;
   function ensureIndex() {
-    indexLoad ??= fetch(`${DATA}index.json`).then((r) => r.json()).then((d) => { st.index = d.comuni; if (el.input.value) runSearch(); return st.index; }, (err) => {
+    indexLoad ??= fetch(`${DATA}index.json`).then((r) => r.json()).then((d) => { st.index = d.comuni; if (el.input.value) runSearch(); if (st.data && !st.prov && st.index?.[st.data.istat ?? st.istat]?.[1]) { st.prov = st.index[st.data.istat ?? st.istat][1]; header(); renderCard(true); } return st.index; }, (err) => {
       indexLoad = null;
       console.warn("quartieri: index failed to load", err);
       return null;

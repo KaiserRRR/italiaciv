@@ -4,16 +4,16 @@ const dec = (x, d) => x.toFixed(d).replace(/\.0+$/, "").replace(".", ",");
 export function compact(n) {
   if (n == null || Number.isNaN(n)) return "–";
   const a = Math.abs(n);
-  if (a >= 1e12) return Math.round(n / 1e9).toLocaleString("it-IT") + " mld";
-  if (a >= 1e9) return dec(n / 1e9, a >= 1e11 ? 0 : 1) + " mld";
-  if (a >= 1e6) return dec(n / 1e6, a >= 1e8 ? 0 : 1) + " mln";
+  if (a >= 1e12) return Math.round(n / 1e9).toLocaleString("it-IT") + " mld";
+  if (a >= 1e9) return dec(n / 1e9, a >= 1e11 ? 0 : 1) + " mld";
+  if (a >= 1e6) return dec(n / 1e6, a >= 1e8 ? 0 : 1) + " mln";
   if (a >= 1e3) return dec(n / 1e3, a >= 1e5 ? 0 : 1) + "k";
   return String(Math.round(n));
 }
 
 // Italian edition: euros and Italian digit grouping (1.234.567). The names money/dollars stay for the callers.
-export const money = (n) => (n == null ? "–" : compact(n) + " €");
-export const dollars = (n) => (n == null ? "–" : Math.round(n).toLocaleString("it-IT") + " €");
+export const money = (n) => (n == null ? "–" : compact(n) + " €");
+export const dollars = (n) => (n == null ? "–" : Math.round(n).toLocaleString("it-IT") + " €");
 export const euros = dollars;
 export const int = (n) => (n == null ? "–" : Math.round(n).toLocaleString("it-IT"));
 export const pct = (x, d = 1) => (x == null ? "–" : (x * 100).toFixed(d).replace(".", ",") + "%");

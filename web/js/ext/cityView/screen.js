@@ -115,9 +115,9 @@ function citizens(m) {
     : `${pct(empShare)} dei residenti${usEmpShare != null ? ` · Italia ${pct(usEmpShare)}` : ""}`;
   const multi = m.tiles.length > 1;
   const tilesNote = multi
-    ? `Sulla mappa ogni esagono della città mostra i <b>≈ residenti</b> (densità dei comuni × area dell'esagono, una stima) e
+    ? `Sulla mappa ogni esagono della città mostra i <b>residenti stimati</b> (≈, densità dei comuni × area dell'esagono, una stima) e
        l'<b>uso del suolo prevalente</b> (quota della terra dell'esagono)${m.residentsSum > 0
-        ? `. Insieme i ${m.tiles.length} esagoni contano circa ${compact(m.residentsSum)} persone secondo questa stima` : ""}.`
+        ? `. Insieme ${/^(8|11|8\d|8\d\d)$/.test(String(m.tiles.length)) ? "gli" : "i"} ${m.tiles.length} esagoni contano circa ${compact(m.residentsSum)} persone secondo questa stima` : ""}.`
     : `Questa città sta in un solo esagono della mappa (circa ${compact(m.hexArea)} km²), mostrato col suo centro.`;
   return `
   <section class="cv-sec" id="cv-citizens" data-sec="citizens" aria-labelledby="cv-h-citizens">

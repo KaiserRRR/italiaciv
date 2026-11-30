@@ -19,7 +19,7 @@ export function openStatePanel(idx, ctx) {
   const abbr = st.abbr || geo.abbr || "";
   const count = ctx.states?.length || w.raw.states.length;
 
-  const cities = (ctx.cities || []).filter((c) => (c.states || []).includes(abbr)).slice(0, 8);
+  const cities = (ctx.cities || []).filter((c) => (c.states || [])[0] === abbr).slice(0, 8);
   const cityRows = cities.length
     ? `<div class="city-list">${cities
         .map((c) => {

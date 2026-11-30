@@ -162,7 +162,7 @@ export function sourcesHtml(data, ids, caveats = []) {
     <h4>Fonti</h4>
     ${list.length ? "" : `<p class="adv-note">Le fonti di ogni numero sono elencate nell'Almanacco.</p>`}
     <ul>${list.map((s) => `<li><b>${esc(s.title)}</b>, ${esc(s.publisher || "")}${s.vintage ? ` <span class="v">${esc(s.vintage)}</span>` : ""}</li>`).join("")}</ul>
-    <button type="button" class="adv-link" data-pedia="Fonti">Tutte le fonti, i file e le impronte nell'Almanacco</button>
+    <button type="button" class="adv-link" data-pedia="Fonti">Tutte le fonti e i file nell'Almanacco</button>
   </footer>`;
 }
 

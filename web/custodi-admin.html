@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Custodi: adesioni</title>
+  <style>
+    :root { --bg: #131e2a; --panel: #1b2939; --ink: #efe4c6; --dim: #b9ab88; --gold: #c9a45c; --gold-bright: #ecd08e; --line: rgba(201,164,92,.45); --bad: #f08a6a; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif; }
+    main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+    h1, h2 { font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; font-weight: normal; color: var(--gold-bright); }
+    h1 { font-size: 26px; margin: 0 0 16px; }
+    h2 { font-size: 19px; margin: 32px 0 10px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+    label { display: block; font-weight: 600; color: var(--gold-bright); margin-bottom: 4px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    input { flex: 1 1 260px; min-height: 40px; padding: 8px 10px; border-radius: 4px; border: 1px solid var(--line); background: rgba(0,0,0,.35); color: var(--ink); font: inherit; }
+    button { min-height: 40px; padding: 6px 14px; border-radius: 4px; border: 1px solid var(--gold); background: #2b3e53; color: var(--gold-bright); font: inherit; cursor: pointer; }
+    button:hover { background: #38506a; }
+    button.no { border-color: var(--bad); color: var(--bad); background: transparent; }
+    button:disabled { opacity: .6; cursor: progress; }
+    :focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+    .hint { color: var(--dim); font-size: 13px; margin: 6px 0 0; }
+    .msg { margin: 12px 0 0; min-height: 1.5em; }
+    .msg.err { color: var(--bad); }
+    ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    li { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-wrap: anywhere; }
+    li .top { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    li b { color: var(--gold-bright); font-size: 16px; }
+    li .meta { color: var(--dim); font-size: 13px; }
+    li .nota { margin: 8px 0 0; white-space: pre-wrap; }
+    li .act { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .empty { color: var(--dim); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Custodi dei comuni: adesioni</h1>
+  <form id="auth">
+    <label for="token">Token di amministrazione</label>
+    <div class="row">
+      <input id="token" type="password" autocomplete="off" spellcheck="false">
+      <button type="submit">Carica le adesioni</button>
+      <button type="button" id="esci">Dimentica il token</button>
+    </div>
+    <p class="hint">Resta solo in questa scheda (sessionStorage) e sparisce quando la chiudi.</p>
+  </form>
+  <p id="msg" class="msg" role="status" aria-live="polite"></p>
+
+  <section aria-labelledby="t-attesa">
+    <h2 id="t-attesa">In attesa</h2>
+    <div id="attesa"><p class="empty">Inserisci il token per vedere le adesioni.</p></div>
+  </section>
+  <section aria-labelledby="t-approvate">
+    <h2 id="t-approvate">Approvate</h2>
+    <div id="approvate"></div>
+  </section>
+</main>
+<script>
+(() => {
+  const API = "/api/custodi-admin";
+  const CHIAVE = "custodi-admin-token";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const data = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("it-IT", { dateStyle: "medium", timeStyle: "short" }); };
+  const leggiToken = () => { try { return sessionStorage.getItem(CHIAVE) || ""; } catch { return ""; } };
+  const salvaToken = (t) => { try { t ? sessionStorage.setItem(CHIAVE, t) : sessionStorage.removeItem(CHIAVE); } catch {} };
+
+  function avviso(testo, errore = false) {
+    $("msg").textContent = testo;
+    $("msg").className = "msg" + (errore ? " err" : "");
+  }
+
+  async function chiama(metodo, corpo) {
+    const token = leggiToken();
+    if (!token) throw new Error("Inserisci il token.");
+    const r = await fetch(API, {
+      method: metodo,
+      headers: { Authorization: "Bearer " + token, Accept: "application/json", ...(corpo ? { "Content-Type": "application/json" } : {}) },
+      body: corpo ? JSON.stringify(corpo) : undefined,
+      cache: "no-store",
+    });
+    let d = null;
+    try { d = await r.json(); } catch {}
+    if (!r.ok) throw new Error((d && d.errore) || "Errore " + r.status);
+    return d;
+  }
+
+  function scheda(a, azioni) {
+    return `<li data-id="${esc(a.id)}">
+      <div class="top"><b>${esc(a.nome)}</b><span class="meta">${esc(data(a.ts))}${a.approvata ? " · approvata " + esc(data(a.approvata)) : ""}</span></div>
+      <div class="meta">${a.tipo === "ente" ? "Azienda o ente" : "Persona"} · ${esc(a.comuneNome)} (${esc(a.comune)}) · <a href="mailto:${esc(a.email)}" style="color:var(--gold-bright)">${esc(a.email)}</a></div>
+      ${a.nota ? `<p class="nota">${esc(a.nota)}</p>` : ""}
+      <div class="act">${azioni}</div>
+    </li>`;
+  }
+
+  function mostra(adesioni) {
+    const attesa = adesioni.filter((a) => a.stato !== "approvata");
+    const approvate = adesioni.filter((a) => a.stato === "approvata");
+    const nome = (a) => esc(a.nome);
+    $("attesa").innerHTML = attesa.length
+      ? `<ul>${attesa.map((a) => scheda(a, `<button type="button" data-azione="approva" aria-label="Approva ${nome(a)}">Approva</button><button type="button" class="no" data-azione="rifiuta" aria-label="Rifiuta ${nome(a)}">Rifiuta</button>`)).join("")}</ul>`
+      : `<p class="empty">Nessuna adesione in attesa.</p>`;
+    $("approvate").innerHTML = approvate.length
+      ? `<ul>${approvate.map((a) => scheda(a, `<button type="button" class="no" data-azione="rimuovi" aria-label="Rimuovi ${nome(a)}">Rimuovi</button>`)).join("")}</ul>`
+      : `<p class="empty">Nessun custode approvato.</p>`;
+  }
+
+  async function carica() {
+    avviso("Carico…");
+    try {
+      const d = await chiama("GET");
+      mostra(d.adesioni || []);
+      avviso(`${(d.adesioni || []).length} adesioni in tutto.`);
+    } catch (e) {
+      avviso(e.message, true);
+    }
+  }
+
+  const CONFERMA = { rifiuta: "Rifiutare e cancellare questa adesione?", rimuovi: "Rimuovere questo custode e cancellare i suoi dati?" };
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-azione]");
+    if (!b) return;
+    const id = b.closest("li")?.dataset.id;
+    const azione = b.dataset.azione;
+    if (!id || (CONFERMA[azione] && !confirm(CONFERMA[azione]))) return;
+    b.disabled = true;
+    try {
+      await chiama("POST", { id, azione });
+      await carica();
+      avviso(azione === "approva" ? "Approvata: l'elenco pubblico è aggiornato." : "Cancellata: l'elenco pubblico è aggiornato.");
+    } catch (err) {
+      b.disabled = false;
+      avviso(err.message, true);
+    }
+  });
+
+  $("auth").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const t = $("token").value.trim();
+    if (t) salvaToken(t);
+    $("token").value = "";
+    carica();
+  });
+  $("esci").addEventListener("click", () => {
+    salvaToken("");
+    $("attesa").innerHTML = `<p class="empty">Inserisci il token per vedere le adesioni.</p>`;
+    $("approvate").innerHTML = "";
+    avviso("Token dimenticato.");
+  });
+
+  if (leggiToken()) carica();
+})();
+</script>
+</body>
+</html>

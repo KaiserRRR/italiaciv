@@ -21,6 +21,13 @@ import { initShare } from "./app/share.js";
 import { initHelp } from "./app/help.js";
 import { localizeYields, localizeResources } from "./format.js";
 
+// Italian CLDR groups thousands only from five digits ("7896" but "58.900"): the page then mixes "7.896" in its
+// prose with "7896" in its tables. Group always, as Italian text does.
+const localeString = Number.prototype.toLocaleString;
+Number.prototype.toLocaleString = function (locale, options) {
+  return localeString.call(this, locale, locale === "it-IT" ? { useGrouping: "always", ...options } : options);
+};
+
 const { drawStatic, drawOverlay, OCEAN_BG } = mapRender;
 
 async function loadJSON(name, optional = false) {
@@ -795,7 +802,7 @@ async function main() {
     beforeCopy: () => url.flush(),
     fileName: () => {
       const sel = shareInfo().selection;
-      return `united-states-${state.lens?.id || "terrain"}${sel ? "-" + slug(sel.name) : ""}.png`;
+      return `italiaciv-${state.lens?.id || "terrain"}${sel ? "-" + slug(sel.name) : ""}.png`;
     },
     onToast: toast,
   });

@@ -79,13 +79,13 @@ export function comuneCard(ctx) {
     return ctx.dir === "asc" ? x - y : y - x;
   });
   const rows = list.map((q, i) => `<li><button type="button" class="qv-row" data-zona="${esc(q.key)}">
-    <span class="r">${i + 1}</span>${sw(q.fill)}<span class="n"><b>${esc(q.short)}</b><small>${esc(FASCIA[q.z.f] || q.z.f)} · ${esc(q.z.z)}</small>${
-      m === "reddito" && q.v[m] == null ? `<small class="nd">${esc(noEstimate(ctx))}</small>` : ""}</span>
+    <span class="r">${q.v[m] == null ? "" : ctx.dir === "asc" ? ctx.stats[m].vals.filter((x) => x < q.v[m]).length + 1 : rankOf(ctx.stats, m, q.v[m])}</span>${sw(q.fill)}<span class="n"><b>${esc(q.short)}</b><small>${esc(FASCIA[q.z.f] || q.z.f)} · ${esc(q.z.z)}</small>${
+      m === "reddito" && q.v[m] == null ? `<small class="nd">stima non disponibile</small>` : ""}</span>
     <span class="v">${q.v[m] == null ? dash : M.text(q.v[m])}</span></button></li>`).join("");
   return `<div class="qv-card-in">
     <p class="qv-kind">${esc(ctx.data.name)}${ctx.prov ? ` · ${esc(ctx.prov)}` : ""}</p>
     <h2 class="qv-zone" tabindex="-1">${ctx.zones.length === 1 ? "1 zona" : `${ctx.zones.length} zone`} di quotazione</h2>
-    <p class="qv-hint">${m === "reddito" ? "Reddito medio stimato per zona; in alto la media del comune." : "Valori mediani del comune."} Tocca una zona sulla mappa o nell'elenco.${m === "reddito" ? `<span class="qv-hint-n">${INCOME_NOTE}</span>` : ""}</p>
+    <p class="qv-hint">${m === "reddito" ? "Reddito medio stimato per zona; in alto la media del comune." : "Valori mediani del comune."} Scegli una zona sulla mappa o nell'elenco.${m === "reddito" ? `<span class="qv-hint-n">${INCOME_NOTE}</span>` : ""}</p>
     ${numbers(ctx, ctx.med, ctx.med, false)}
     <div class="qv-list-head"><h3>Classifica per ${m}</h3>
       <button type="button" class="qv-sort" data-act="sort" aria-label="Ordine della classifica">${ctx.dir === "asc" ? "Dal più basso ▴" : "Dal più alto ▾"}</button></div>
