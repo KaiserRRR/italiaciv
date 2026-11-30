@@ -10,7 +10,7 @@ import math
 
 from ..core.store import load_interim, write_web
 
-REQUIRES = ["_world", "_comuni", "_omi_hex", "istat_confini", "dpc_emergenze"]
+REQUIRES = ["_world", "_comuni", "_omi_hex", "istat_confini", "dpc_emergenze", "mef_pensioni_guerra"]
 PRODUCES = ["lenses.json"]
 
 # The lenses the picker shows first, in this order; every other lens sits under "Altre lenti".
@@ -185,7 +185,7 @@ HOME_ZONES = {
 }
 
 FIELD = {"homeownership": "homeownership", "age": "median_age", "poverty": "low_income", "bachelors": "graduates_25_64", "home": "home_m2",
-         "amenities": "wellbeing", "uninsured": "hospital_emigration"}  # lens id -> _comuni field, where they differ (ids are shared with the US frontend)
+         "amenities": "wellbeing", "uninsured": "hospital_emigration", "veterans": "war_pensions"}  # lens id -> _comuni field, where they differ (ids are shared with the US frontend)
 
 # Lenses the US original does not have, from cruscotto_territorio (build/comuni.py territory_values)
 COMUNE_LENSES.update({
@@ -337,6 +337,51 @@ COMUNE_LENSES["pharmacies"] = {
 }
 
 
+COMUNE_LENSES["veterans"] = {
+    "group": "people", "name": "Pensioni di guerra", "icon": "l-veterans", "emoji": "🎖️",
+    "unit": "pensioni di guerra ogni 10.000 residenti", "format": "float", "scale": "linear", "higher_is": "neutral",
+    "ramp": ["#0d1a12", "#1f3d2a", "#3b6340", "#6b8a4e", "#a9b46a", "#ece2a6"], "source": "mef_pensioni_guerra",
+    "description": "Pensioni di guerra in pagamento a ottobre 2026 (MEF, Dipartimento dell'Amministrazione Generale) ogni "
+    "10.000 residenti della provincia: pensioni dirette agli invalidi e di reversibilità a vedove, orfani e genitori, "
+    "di militari e civili, comprese quelle per i perseguitati politici e per i reduci dei campi di concentramento. Sta al "
+    "posto dei veterani americani: in Italia una statistica dei veterani non esiste, e questo non è il loro numero.",
+    "note": "Dato provinciale: tutti i comuni di una provincia hanno lo stesso valore. Conta le partite, cioè le pensioni "
+    "pagate, non le persone, e la provincia è quella dell'ufficio pagatore, non per forza quella di residenza. Le "
+    "province nate dopo il 1992 hanno il valore dell'ufficio da cui derivano (Monza e Lodi con Milano, Lecco con Como, "
+    "Prato con Firenze e così via), la Sardegna ha un solo valore regionale, Massa-Carrara ed Enna non hanno un ufficio "
+    "proprio nel file e restano senza dato.",
+}
+
+# Paying offices of the MEF file (provinces as before the 1992-2009 splits; Forlì and Pesaro under their old sigla) →
+# the provinces of today that they pay for. EE (abroad) is left out; MS and EN have no office of their own in the file.
+SARDINIA = ["CA", "NU", "OR", "SS", "SU"]
+WAR_AREAS = {"FO": ["FC", "RN"], "PS": ["PU"], "VC": ["VC", "BI"], "NO": ["NO", "VB"], "CO": ["CO", "LC"],
+             "MI": ["MI", "MB", "LO"], "FI": ["FI", "PO"], "CZ": ["CZ", "KR", "VV"], "AP": ["AP", "FM"],
+             "BA": ["BA", "BT"], "CA": SARDINIA, "NU": SARDINIA, "OR": SARDINIA, "SS": SARDINIA}
+
+
+def war_pension_rates(comuni: list[dict], provinces: list[dict], by_sigla: dict) -> dict:
+    """province code -> war pensions per 10,000 residents: the partite of the office (or offices) paying for an area,
+    over the residents of all the provinces of that area."""
+    sigla_of = {p["code"]: p["sigla"] for p in provinces}
+    pop = {}
+    for c in comuni:
+        s = sigla_of.get(c["province"])
+        if s and c.get("population"):
+            pop[s] = pop.get(s, 0) + c["population"]
+    area_of = {office: tuple(WAR_AREAS.get(office, [office])) for office in by_sigla if office != "EE"}
+    partite = {}
+    for office, area in area_of.items():
+        partite[area] = partite.get(area, 0) + by_sigla[office]
+    rate = {}
+    for area, n in partite.items():
+        people = sum(pop.get(s, 0) for s in area)
+        for s in area:
+            if people:
+                rate[s] = n / people * 10000
+    return {code: rate[s] for code, s in sigla_of.items() if s in rate}
+
+
 def hospital_lens(comuni: list[dict], parts: list) -> dict:
     """Hospital beds per 1,000 residents of each local labour system: hospitals serve an area, not one comune."""
     beds, pop = {}, {}
@@ -483,6 +528,9 @@ def build() -> None:
     data = load_interim("_comuni")
     comuni, parts, hits, points = data["comuni"], data["parts"], data["hits"], data["points"]
     owner = world["owner"]
+    rates = war_pension_rates(comuni, load_interim("istat_confini")["provinces"], load_interim("mef_pensioni_guerra")["by_sigla"])
+    for c in comuni:
+        c["war_pensions"] = rates.get(c["province"])
     hex_area = data["hex_area_km2"]
     try:
         omi_hex = load_interim("_omi_hex")

@@ -102,7 +102,7 @@ export async function mount(ctx) {
     value: "terrain",
     options: [
       { value: "terrain", label: "Terreno", lens: () => null },
-      ...(app.lensById?.get("veterans") ? [{ value: "veterans", label: "Veterani", lens: () => "veterans" }] : []),
+      ...(app.lensById?.get("veterans") ? [{ value: "veterans", label: "Pensioni di guerra", lens: () => "veterans" }] : []),
       ...(hasAF ? [{ value: "af", label: "Militari residenti", lens: afLens }] : []),
       ...(hasPerRes ? [{ value: "dollars", label: "€ per abitante", lens: perResLens }] : []),
     ],

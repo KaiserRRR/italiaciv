@@ -51,6 +51,7 @@ comuni, cbsa = sistema locale del lavoro) perché il frontend li legge così.
 | Benessere (CDC), non assicurati | indice di salute BES per provincia, emigrazione ospedaliera BES |
 | Religione (Religion Census) | luoghi di culto OpenStreetMap |
 | Disastri FEMA e NOAA | stati di emergenza della Protezione civile 2013-2026 |
+| Veterani (ACS) | pensioni di guerra per provincia (MEF, ottobre 2026) |
 | Cittadini (ACS) | professioni (censimento 2021, regione), età (POSAS), mezzi (2011), titoli di studio in 4 classi (censimento 2024), nascita (2021, provincia) |
 | Distretti (BLS QCEW) | addetti ISTAT ASIA 2023 per divisione ATECO (via Cruscotto Italia), stessa regola del quoziente di localizzazione; governo, accampamento, atenei e musei statali su prove pubblicate; nella vista città i distretti con un luogo vero stanno sull'esagono libero più vicino a quel luogo |
 | Risorse EIA/MSHA | centrali JRC (carbone aggiornato al 2026), concessioni UNMIG, grandi dighe MIT, 76 miniere attive ISPRA (banca dati GeMMA, Servizio Geologico d'Italia) di 9 minerali industriali: feldspato, marna da cemento, bentonite, sale, caolino, talco, fluorite, olivina, argilla; il valore è la superficie della concessione in ettari (la produzione per sito non è pubblicata, e 30 siti non hanno nemmeno la superficie); 11 accumuli a batteria da OpenStreetMap (elenco parziale: solo gli impianti mappati dai volontari, valore in MW; `pipeline/sources/osm_batterie.py`, ODbL); licenza ISPRA CC BY 4.0 |
@@ -72,7 +73,7 @@ La ricerca delle fonti, voce per voce, è in `ricerca/`.
 - **Centrali nucleari e miniere di carbone**: in Italia non ce ne sono di attive, quindi quei tipi dell'originale non
   compaiono. Mancano anche i minerali metallici (oro, rame, ferro...): non ci sono miniere attive di questi nel dato ISPRA.
 - **Merce per singola rotta**: non esiste. Eurostat e ISTAT non pubblicano i flussi tra regioni incrociati con la merce; le rotte ferroviarie non hanno merce e la merce su strada è solo per regione di carico.
-- **Veterani**: in Italia non esiste un dato equivalente; la lente non c'è.
+- **Veterani**: in Italia non esiste una statistica dei veterani. La lente «Pensioni di guerra» mostra le pensioni di guerra pagate dal MEF per provincia (ottobre 2026), non i veterani; Massa-Carrara ed Enna non hanno un ufficio pagatore nel file e restano senza dato.
 - **Personale e spesa militare per regione**: non pubblicati.
 - **Visitatori dei parchi nazionali**: non esistono; i parchi sono ordinati per superficie.
 - Le pagine dev (`web/dev/`) e i controlli `pipeline check` sono quelli americani, in `archivio_usa/`.
