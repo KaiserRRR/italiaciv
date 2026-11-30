@@ -1,0 +1,9 @@
+[project]
+name = "italiaciv"
+version = "0.1.0"
+description = "L'Italia come mappa di un gioco di strategia, da dati pubblici (fork di usaciv)"
+requires-python = ">=3.11"
+dependencies = []  # standard library only, on purpose
+
+[tool.uv]
+package = false
