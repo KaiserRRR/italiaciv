@@ -40,7 +40,9 @@ export function initHelp() {
       </section>`).join("")}</div>
     <p class="help-foot">Ogni numero viene da dati pubblici: le fonti sono nell'<b>Almanacco</b>.
       Il link nella barra degli indirizzi riapre sempre questa vista.
-      Adattamento all'Italia di <a href="https://karpathy.ai/usaciv/" target="_blank" rel="noopener">usaciv</a> di Andrej Karpathy (licenza MIT).</p>`;
+      Adattamento all'Italia di <a href="https://karpathy.ai/usaciv/" target="_blank" rel="noopener">usaciv</a> di Andrej Karpathy (licenza MIT).
+      Il codice è aperto: <a href="https://github.com/KaiserRRR/italiaciv/issues/new" target="_blank" rel="noopener">segnala un errore</a> o
+      <a href="https://github.com/KaiserRRR/italiaciv" target="_blank" rel="noopener">contribuisci su GitHub</a>.</p>`;
 
   const close = () => {
     if (modal.hidden) return;

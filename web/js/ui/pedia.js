@@ -37,6 +37,10 @@ export function initPedia(data) {
       <p>Questa è un'edizione italiana di <a href="https://karpathy.ai/usaciv/" target="_blank" rel="noopener">usaciv</a>
       di Andrej Karpathy (licenza MIT). Dove un dato americano non ha un equivalente italiano aperto, la mappa usa il
       più vicino e lo dice nella sua descrizione; dove non c'è nulla, il dato manca invece di essere inventato.</p>
+      <h4>Contribuire</h4>
+      <p>La mappa è gratuita e il codice è aperto. Se un numero non torna o manca un dato,
+      <a href="https://github.com/KaiserRRR/italiaciv/issues/new" target="_blank" rel="noopener">segnala un errore</a>; per aggiungere una fonte o
+      una lente, il codice e le istruzioni sono <a href="https://github.com/KaiserRRR/italiaciv" target="_blank" rel="noopener">su GitHub</a>.</p>
       <h4>Comandi</h4>
       <p>Trascina o frecce / WASD per spostarti · rotella, +/– o doppio clic per lo zoom · clic su una città o su una
       regione per aprirla · / o Ctrl K per cercare · L per scorrere le lenti · ? per tutti i comandi · Esc per chiudere.</p>
