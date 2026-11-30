@@ -53,7 +53,29 @@ def load_interim(name: str) -> Any:
     return load_interim_payload(name)["data"]
 
 
+TRANSLATED = {"sources.json", "world.json"}  # files whose English notes the Almanac shows to people
+
+
+def _translations() -> dict[str, str]:
+    path = Path(__file__).with_name("traduzioni_it.json")
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def translate(data: Any, table: dict[str, str]) -> Any:
+    """Replace whole strings found in `table`. Registry and terrain notes are written in English in the sources;
+    the site is Italian, so the two files that print them go through this on the way out."""
+    if isinstance(data, str):
+        return table.get(data, data)
+    if isinstance(data, dict):
+        return {k: translate(v, table) for k, v in data.items()}
+    if isinstance(data, list):
+        return [translate(v, table) if isinstance(v, (str, dict, list)) else v for v in data]
+    return data
+
+
 def write_web(name: str, data: Any) -> None:
+    if name in TRANSLATED:
+        data = translate(data, _translations())
     text = json.dumps(data, separators=(",", ":"), allow_nan=False)
     atomic_write_text(WEB_DATA / name, text)
     print(f"    → web/data/{name} ({len(text) / 1e3:.0f} kB)")

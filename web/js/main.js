@@ -312,9 +312,9 @@ async function main() {
   })();
   // Portrait phones: the whole country would be a thin strip between big bands of fog, so start closer in.
   const isPortraitPhone = () => cam.w <= 700 && cam.h > cam.w * 1.15;
-  // A wide country (the US) starts 1.3x closer and crops a little at the sides; a tall one (Italy) already fills a
-  // portrait screen, and the same zoom would push Turin, Bari and Lecce off its edges.
-  const PORTRAIT_ZOOM = landBox.x1 - landBox.x0 > landBox.y1 - landBox.y0 ? 1.3 : 1;
+  // A wide country (the US) starts 1.3x closer and crops a little at the sides; a tall one (Italy) nearly fills a
+  // portrait screen already: at 1.3 Turin, Bari and Lecce fell off its edges, at 1.15 the land spans the width.
+  const PORTRAIT_ZOOM = landBox.x1 - landBox.x0 > landBox.y1 - landBox.y0 ? 1.3 : 1.15;
   // The scale that frames the whole land in the visible area (URL zoom levels are relative to it).
   const fitIn = (a, padFrac = 0.1) => {
     const padX = Math.min(HOME_PAD_X, (a.x1 - a.x0) * padFrac);
