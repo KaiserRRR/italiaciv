@@ -53,6 +53,21 @@ NUTS2 = {
     "ITF6": ("18", None, "Calabria"), "ITG1": ("19", None, "Sicilia"), "ITG2": ("20", None, "Sardegna"),
 }
 
+# NST 2007 groups (Eurostat road_go_na_rl3g) with a short Italian name. GT15-GT20 (mail and parcels, transport
+# equipment and materials, removals, grouped, unidentifiable and other goods) say nothing about what is carried, so
+# they never count as a zone's main goods, nor in its share.
+GOODS = {
+    "GT01": "Prodotti agricoli e della pesca", "GT02": "Carbone, petrolio greggio e gas", "GT03": "Minerali e prodotti di cava",
+    "GT04": "Prodotti alimentari e bevande", "GT05": "Tessili e pelletteria", "GT06": "Legno, carta e stampati",
+    "GT07": "Prodotti petroliferi raffinati", "GT08": "Chimica, gomma e plastica", "GT09": "Materiali da costruzione non metallici",
+    "GT10": "Metalli e prodotti in metallo", "GT11": "Macchinari e apparecchiature", "GT12": "Mezzi di trasporto",
+    "GT13": "Mobili e altri manufatti", "GT14": "Materie prime secondarie e rifiuti",
+}
+GOODS_NOTE = (" Each zone also names the main goods loaded by road in its provinces: the NST 2007 group with the most "
+              "tonnes, and its share of the tonnes in the identified groups. The groups of mail and parcels, transport "
+              "equipment, removals, grouped goods, unidentifiable goods and other goods n.e.c. (GT15 to GT20) are "
+              "left out of the choice and of the share. It describes road loading in the region, not the goods of "
+              "the rail routes: Eurostat publishes no goods by region pair, so routes carry no commodity.")
 RULE = (f"The largest rail freight flows between Italian NUTS 2 regions in {{year}} (Eurostat tran_r_rago, tonnes "
         "loaded in one region and unloaded in the other, as reported by Italy), between zones in different regions "
         f"whose anchors are at least {MIN_KM} km apart, both directions summed, at most {TOP_N}. Eurostat publishes "
@@ -60,7 +75,7 @@ RULE = (f"The largest rail freight flows between Italian NUTS 2 regions in {{yea
         "and the routes are a lower bound of rail traffic, not a complete map. Values are tonnes (no money value is "
         "published). Rail carries a small share of Italian freight: each zone also lists the tonnes loaded and "
         "unloaded by road on national journeys ({road_year}, Eurostat), for which no region-to-region matrix is "
-        "published (ISTAT's origin-destination tables could not be reached).")
+        "published (ISTAT's origin-destination tables could not be reached).") + GOODS_NOTE
 PATH_NOTE = ("Eurostat gives where rail freight is loaded and unloaded, not its route: the line drawn between the two "
              "anchor cities follows the railway links of the map where it can, as a drawing aid, not the way the "
              "goods travel.")
@@ -187,6 +202,7 @@ def build() -> None:
                        "path": shortest_path(grid, owner, links, zones[a]["anchor"]["cell"], zones[b]["anchor"]["cell"])})
 
     prov = road["provinces"]
+    used = set()
     for zid, z in zones.items():
         ps = sorted(([o, round(v / 1000, 1), "rail"] for o, v in partner[zid].items() if v > 0), key=lambda p: (-p[1], p[0]))
         z["partners"] = ps[:PARTNERS]
@@ -199,6 +215,19 @@ def build() -> None:
         parts = [v for g, v in prov.items() if g[:4] == zid]
         lo = [v["loaded_kt"] for v in parts if v["loaded_kt"] is not None]
         un = [v["unloaded_kt"] for v in parts if v["unloaded_kt"] is not None]
+        tot = defaultdict(float)
+        for v in parts:
+            for c, t in (v.get("goods_kt") or {}).items():
+                if c in GOODS:
+                    tot[c] += t
+        ident = sum(tot.values())
+        if ident > 0:
+            top = max(sorted(tot), key=lambda c: tot[c])
+            z["road_goods"] = {"top": top, "share": round(tot[top] / ident, 3), "kt": round(tot[top], 1),
+                               "identified_kt": round(ident, 1), "year": road["year"]}
+            used.add(top)
+        else:
+            z["road_goods"] = None
         z["road_kt"] = {"loaded": round(sum(lo), 1) if lo else None, "unloaded": round(sum(un), 1) if un else None,
                         "provinces": len(parts), "year": road["year"]}
 
@@ -211,9 +240,11 @@ def build() -> None:
         "path_note": PATH_NOTE,
         "units": {"value_musd": "not published (null)", "tons_k": "thousand tonnes (metric)",
                   "tmiles_m": "not published (null)", "partners": "[zone, thousand tonnes by rail, mode]",
-                  "totals_kt": "thousand tonnes by rail", "road_kt": "thousand tonnes by road, national journeys"},
+                  "totals_kt": "thousand tonnes by rail", "road_kt": "thousand tonnes by road, national journeys",
+                  "road_goods": "main NST 2007 group loaded by road in the zone: top = code in commodities, share = of "
+                                "identified tonnes (0-1), kt and identified_kt = thousand tonnes"},
         "modes": [{"id": m, "name": n} for m, n in MODES],
-        "commodities": {},
+        "commodities": {c: GOODS[c] for c in sorted(used)},
         "national_musd": None,
         "national_kt": {"rail_domestic": round((sum(pair_t.values()) + sum(within.values())) / 1000, 1),
                         "rail_import": round(sum(imp.values()) / 1000, 1), "rail_export": round(sum(exp.values()) / 1000, 1),

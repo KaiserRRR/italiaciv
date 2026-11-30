@@ -59,6 +59,10 @@ export async function mount(ctx) {
     const qtxt = (v) => (!fin(v) ? "–" : byValue ? money(v * MUSD) : `${count3(v * 1000)} t`);
     const zt = (z) => (byValue ? z.totals_musd : z.totals_kt) || null;
     const comm = trade.commodities || {};
+    const roadGoods = (id) => {
+      const z = zoneById.get(id), g = z?.road_goods;
+      return g && comm[g.top] ? `Merce principale caricata su strada in ${esc(z.short || z.name)}: <b>${esc(comm[g.top])}</b> (${pct(g.share, 0)} delle tonnellate)` : "";
+    };
     const zName = (id) => zoneById.get(id)?.short || zoneById.get(id)?.name || id;
     routes = (trade.routes || []).map((r) => {
       const pts = (r.path || []).filter((c) => c >= 0 && c < grid.size).map((c) => [grid.cx(c), grid.cy(c)]);
@@ -162,6 +166,7 @@ export async function mount(ctx) {
           { label: "Distanza", value: fin(r.dist_km) ? `${int(r.dist_km)} km` : "–", sub: "tra le città di riferimento" },
         ])}
         <p class="adv-note"><b>Per mezzo:</b> ${parts.map(([m, s]) => `${esc(modeName.get(m) || m)} ${pct(s)}`).join(" · ")}.${comm[r.top_commodity] ? ` <b>Merce principale:</b> ${esc(comm[r.top_commodity])}.` : ""}</p>
+        ${[r.a, r.b].map(roadGoods).filter(Boolean).map((t) => `<p class="adv-note">${t}.</p>`).join("")}
         <button type="button" class="adv-mini" data-unpin>Chiudi</button></div>`;
       rDetail.querySelector("[data-unpin]").addEventListener("click", () => selectRoute(st.route));
     }
@@ -204,6 +209,7 @@ export async function mount(ctx) {
       if (!z) { zDetail.innerHTML = ""; return; }
       zDetail.innerHTML = `<div class="adv-card-detail"><h4 class="adv-h4">${esc(z.name)}</h4>
         <p class="adv-note">${z.kind === "rest_of_state" ? "Il resto della regione fuori dalle sue zone urbane. " : ""}${fin(z.counties) ? `${int(z.counties)} comuni sulla mappa · ` : ""}città: ${(z.cities || []).slice(0, 6).map((id) => esc(metros.byKey.get(id)?.name || id)).join(", ") || "nessuna sulla mappa"}${(z.cities || []).length > 6 ? "…" : ""}</p>
+        ${roadGoods(z.id) ? `<p class="adv-note">${roadGoods(z.id)}. Riguarda i camion della regione, non le rotte su rotaia.</p>` : ""}
         <h4 class="adv-h4">I primi partner</h4><div class="adv-zp"></div></div>`;
       barList(zDetail.querySelector(".adv-zp"), {
         compact: true, ariaLabel: "Le prime zone partner",

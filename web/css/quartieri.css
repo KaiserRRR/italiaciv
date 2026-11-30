@@ -131,6 +131,7 @@
 .qv-table tr.ref th { font-weight: 700; color: var(--gold-bright); }
 .qv-hint { margin: 8px 0 0; font-size: 12px; color: var(--ink-dim); line-height: 1.45; }
 .qv-src2 { margin-top: 0; }
+.qv-hint-n { display: none; }
 .qv-src { margin: 16px 0 6px; font-size: 12px; color: var(--ink-dim); line-height: 1.45; }
 .qv-src a { color: var(--gold-bright); }
 .qv-note { margin: 0; font-size: 12px; color: var(--ink-dim); line-height: 1.45; padding-top: 8px; border-top: 1px dashed rgba(201,164,92,.25); }
@@ -176,7 +177,9 @@
   .qv-num b { font-size: 19px; }
   .qv-legend { width: 196px; left: 8px; bottom: 24px; padding: 6px 8px 7px; }
   .qv-lg-s { margin-top: 4px; }
-  .qv-legend.wide { width: calc(100% - 64px); }
+  .qv-legend.wide { width: 232px; }
+  .qv-legend.wide .qv-lg-n { display: none; }
+  .qv-hint-n { display: block; margin-top: 4px; }
   .qv-legend.wide .qv-lg-t { flex-wrap: wrap; column-gap: 6px; margin-bottom: 4px; }
   .qv-legend.wide .qv-lg-s { display: none; }
   .qv-ctrl { top: 8px; right: 8px; }

@@ -23,7 +23,7 @@ class MefCap(Source):
         title=f"Redditi e principali variabili IRPEF su base subcomunale (CAP), anno d'imposta {YEAR}",
         publisher="Ministero dell'Economia e delle Finanze, Dipartimento delle Finanze",
         homepage=URL,
-        license="Dati aperti MEF",
+        license="CC BY 3.0 IT",
         description=f"Income declared by the taxpayers of each postcode (CAP) of the 41 comuni the Department publishes "
         f"below comune level, for {YEAR}: number of returns with a total income and its amount. The CAP average is "
         "amount ÷ number; the Quartieri view carries it to OMI zones with OpenStreetMap addresses.",

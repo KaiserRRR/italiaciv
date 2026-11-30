@@ -69,9 +69,9 @@ class EurostatRoadRegions(Source):
         homepage="https://ec.europa.eu/eurostat/databrowser/view/road_go_na_rl3g/default/table",
         license="Eurostat reuse policy (Commission Decision 2011/833/EU): reuse allowed with acknowledgement",
         description="Thousand tonnes of goods loaded and unloaded in each Italian province by Italian-registered "
-        "lorries on national journeys (all goods). Eurostat publishes loading and unloading separately, not "
-        "the matrix between provinces.",
-        used_for=["Trade zones: road freight loaded and unloaded"],
+        "lorries on national journeys, in total and, for loading, by NST 2007 group of goods (food, chemicals, "
+        "metals...). Eurostat publishes loading and unloading separately, not the matrix between provinces.",
+        used_for=["Trade zones: road freight loaded and unloaded, main goods loaded by road"],
     )
     TABLES = {"loaded": "road_go_na_rl3g", "unloaded": "road_go_na_ru3g"}
     START = 2022
@@ -83,21 +83,27 @@ class EurostatRoadRegions(Source):
 
     def process(self):
         out, years = defaultdict(lambda: defaultdict(dict)), set()
+        goods = defaultdict(lambda: defaultdict(dict))
         for key, t in self.TABLES.items():
             text = (self.raw_dir / f"{t}.csv").read_text(encoding="utf-8-sig")
             for r in csv.DictReader(io.StringIO(text)):
                 geo = r.get("geo") or ""
-                if not geo.startswith("IT") or len(geo) != 5 or r.get("nst07") != "TOTAL" or r.get("unit") != "THS_T":
+                if not geo.startswith("IT") or len(geo) != 5 or r.get("unit") != "THS_T":
                     continue
                 try:
                     v = float(r["OBS_VALUE"])
                 except (TypeError, ValueError):
                     continue
                 y = int(r["TIME_PERIOD"])
+                if r.get("nst07") != "TOTAL":
+                    if key == "loaded" and r["nst07"].startswith("GT"):
+                        goods[geo][r["nst07"]][y] = v
+                    continue
                 years.add(y)
                 out[geo][key][y] = v
         year = max(y for y in years if sum(1 for g in out.values() if y in g.get("loaded", {})) > 50)
-        prov = {g: {"loaded_kt": v["loaded"].get(year), "unloaded_kt": v["unloaded"].get(year)} for g, v in out.items()}
+        prov = {g: {"loaded_kt": v["loaded"].get(year), "unloaded_kt": v["unloaded"].get(year),
+                    "goods_kt": {c: ys[year] for c, ys in sorted(goods[g].items()) if year in ys}} for g, v in out.items()}
         print(f"    {len(prov)} Italian NUTS 3 provinces, year {year}")
         return {"vintage": f"Eurostat road_go_na_rl3g / road_go_na_ru3g, {year}", "_files": [f"{t}.csv" for t in self.TABLES.values()],
                 "year": year, "unit": "thousand tonnes", "provinces": prov}

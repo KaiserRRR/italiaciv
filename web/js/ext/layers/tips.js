@@ -151,6 +151,10 @@ export const tips = {
     if (modes) lines.push(modes);
     if (r.dist_km != null) lines.push(`${int(r.dist_km)} km tra le due città`);
     if (com) lines.push(`Merce principale: ${esc(com)}`);
+    for (const z of [rt.a, rt.b]) {
+      const g = z?.road_goods, gn = g && t.commodities?.[g.top];
+      if (gn) lines.push(muted(`Su strada in ${esc(z.short || z.name)}: ${esc(gn)} (${pct(g.share, 0)})`));
+    }
     lines.push(muted(`${t.vintage && typeof t.vintage === "string" ? `${esc(t.vintage)}. ` : ""}Merci caricate in una regione e scaricate nell'altra, le due direzioni sommate. La linea tra le due città segue la ferrovia della mappa dove può: è un aiuto al disegno, non il percorso vero delle merci.`));
     return lines.join("<br>");
   },

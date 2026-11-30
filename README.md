@@ -53,11 +53,11 @@ comuni, cbsa = sistema locale del lavoro) perché il frontend li legge così.
 | Disastri FEMA e NOAA | stati di emergenza della Protezione civile 2013-2026 |
 | Cittadini (ACS) | professioni (censimento 2021, regione), età (POSAS), mezzi (2011), titoli di studio in 4 classi (censimento 2024), nascita (2021, provincia) |
 | Distretti (BLS QCEW) | addetti ISTAT ASIA 2023 per divisione ATECO (via Cruscotto Italia), stessa regola del quoziente di localizzazione; governo, accampamento, atenei e musei statali su prove pubblicate; nella vista città i distretti con un luogo vero stanno sull'esagono libero più vicino a quel luogo |
-| Risorse EIA/MSHA | centrali JRC (carbone aggiornato al 2026), concessioni UNMIG, grandi dighe MIT, 76 miniere attive ISPRA (banca dati GeMMA, Servizio Geologico d'Italia) di 9 minerali industriali: feldspato, marna da cemento, bentonite, sale, caolino, talco, fluorite, olivina, argilla; il valore è la superficie della concessione in ettari (la produzione per sito non è pubblicata, e 30 siti non hanno nemmeno la superficie); condizioni d'uso del dato da verificare (`pipeline/sources/ispra_miniere.py`) |
+| Risorse EIA/MSHA | centrali JRC (carbone aggiornato al 2026), concessioni UNMIG, grandi dighe MIT, 76 miniere attive ISPRA (banca dati GeMMA, Servizio Geologico d'Italia) di 9 minerali industriali: feldspato, marna da cemento, bentonite, sale, caolino, talco, fluorite, olivina, argilla; il valore è la superficie della concessione in ettari (la produzione per sito non è pubblicata, e 30 siti non hanno nemmeno la superficie); 11 accumuli a batteria da OpenStreetMap (elenco parziale: solo gli impianti mappati dai volontari, valore in MW; `pipeline/sources/osm_batterie.py`, ODbL); licenza ISPRA CC BY 4.0 |
 | Porti USACE, aeroporti FAA | Eurostat (dati ISTAT) 2025, coordinate OurAirports/UN-LOCODE |
 | Forti DoD MIRTA | installazioni OpenStreetMap, spesa Eurostat COFOG |
 | Meraviglie NPS, NSF, IPEDS | parchi nazionali, luoghi statali più visitati MiC, atenei per fondi UE (CORDIS), monumenti simbolo (siti UNESCO e il Duomo di Milano, posizione Wikidata), con disegni propri (Duomo, Torre di Pisa, Colosseo, templi, trulli, Venezia) |
-| Rotte FAF5 | flussi ferroviari tra regioni Eurostat 2020 |
+| Rotte FAF5 | flussi ferroviari tra regioni Eurostat 2020; per ogni regione la merce principale caricata su strada (gruppi NST 2007, Eurostat road_go_na_rl3g 2025, esclusi i gruppi residuali), mostrata come dato della regione e non della rotta |
 
 L'elenco completo delle fonti, con file, date e licenze, è nell'Almanacco (pagina Fonti) e in `web/data/sources.json`.
 La ricerca delle fonti, voce per voce, è in `ricerca/`.
@@ -67,10 +67,11 @@ La ricerca delle fonti, voce per voce, è in `ricerca/`.
 - **Titoli di studio in 5 classi e case di proprietà 2021 per comune** (oggi 2011): il server dati ISTAT (esploradati.istat.it)
   rifiuta le connessioni; disoccupazione, titoli di studio (4 classi) e addetti ASIA arrivano dal Cruscotto Italia di
   AgID, che ripubblica gli stessi dati ISTAT per comune. "Università frequentata senza laurea" in Italia non è rilevato.
-- **Accumuli a batteria**: non ci sono perché non esiste un elenco aperto degli impianti con la posizione (Terna pubblica
-  solo i totali).
+- **Accumuli a batteria**: elenco parziale, solo gli impianti mappati in OpenStreetMap (11), perché non esiste un elenco
+  aperto degli impianti con la posizione (Terna pubblica solo i totali).
 - **Centrali nucleari e miniere di carbone**: in Italia non ce ne sono di attive, quindi quei tipi dell'originale non
   compaiono. Mancano anche i minerali metallici (oro, rame, ferro...): non ci sono miniere attive di questi nel dato ISPRA.
+- **Merce per singola rotta**: non esiste. Eurostat e ISTAT non pubblicano i flussi tra regioni incrociati con la merce; le rotte ferroviarie non hanno merce e la merce su strada è solo per regione di carico.
 - **Veterani**: in Italia non esiste un dato equivalente; la lente non c'è.
 - **Personale e spesa militare per regione**: non pubblicati.
 - **Visitatori dei parchi nazionali**: non esistono; i parchi sono ordinati per superficie.

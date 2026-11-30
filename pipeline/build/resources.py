@@ -12,6 +12,9 @@ ones on the nearest coast hex), valued by the year's production. Reservoirs are 
 Mines are the active mines of the ISPRA GeMMA register, one icon per mine, grouped by the first mineral of the
 concession and valued by the area of the concession (hectares): no production is published per site.
 
+Batteries are the grid-scale storage plants mapped in OpenStreetMap: a partial list, one icon per plant, valued by
+the stated power in MW (no value where the mapper gave none), with no size threshold.
+
 Each item carries its region (`state`) and the local labour system of its hex (`cbsa`); `summary` totals the mapped
 sites per type, nationally and per region. `types` is in rank order, the frontend's tie-break when icons collide.
 """
@@ -28,7 +31,7 @@ from ..core.paths import WEB_DATA
 from ..core.store import load_interim, write_web
 from .luoghi import Locator
 
-REQUIRES = ["_world", "_comuni", "istat_confini", "jrc_ppdb", "unmig_idrocarburi", "mit_dighe", "ispra_miniere"]
+REQUIRES = ["_world", "_comuni", "istat_confini", "jrc_ppdb", "unmig_idrocarburi", "mit_dighe", "ispra_miniere", "osm_batterie"]
 PRODUCES = ["resources.json"]
 
 # --- thresholds (MW = JRC/ENTSO-E installed capacity) ------------------------------------------------------------
@@ -83,6 +86,13 @@ MINE_DESC = ("Miniere attive di {m} (ISPRA, banca dati GeMMA del Servizio Geolog
              "produzione, che non è pubblicata per singolo sito; dove l'ISPRA non indica la superficie il valore manca. "
              "Se la concessione ha due minerali, la miniera sta sotto il primo.")
 
+BATTERY_SRC = "osm_batterie"
+BATTERY_DESC = ("Accumuli a batteria su scala di rete (storage) in Italia. Elenco PARZIALE: sono solo gli impianti "
+                "mappati in OpenStreetMap dai volontari, perché Terna pubblica i totali nazionali dell'accumulo ma non "
+                "l'elenco degli impianti con la posizione; gli impianti non mappati mancano. Un'icona per impianto, "
+                "senza soglia minima. Il valore è la potenza in MW indicata su OpenStreetMap; dove nessuno l'ha "
+                "indicata il valore manca. Dati © OpenStreetMap contributors (ODbL).")
+
 
 def _t(id, name, category, emoji, color, unit, description, source):
     return {"id": id, "name": name, "category": category, "emoji": emoji, "icon": f"r-{id}", "color": color,
@@ -113,6 +123,7 @@ def make_types(wind_note: str) -> list[dict]:
            f"Utility-scale solar capacity, shown where a hex totals at least {CLUSTER_MIN['solar']} MW. {CLUSTER} "
            "Only the few large parks ENTSO-E lists are included: rooftop and small ground-mounted solar, which make up "
            f"almost all of Italy's solar power, are not. {JRC_NOTE}", ENERGY_SRC),
+        _t("battery", "Accumulo a batteria", "energy", "🔋", "#7bc96f", "MW", BATTERY_DESC, BATTERY_SRC),
         _t("oil", "Oil (concession)", "energy", "🛢️", "#3a2f2a", "t/yr",
            f"Production concessions that yielded at least {OIL_MIN:,} tonnes of crude oil in the year (UNMIG). Value is "
            "the concession's production; the icon sits at the centre of the concession's outline, offshore ones on "
@@ -465,6 +476,26 @@ def mines(loc: Locator, by_name: dict, official: dict) -> list[dict]:
     return items
 
 
+def batteries(loc: Locator, comune_name: dict) -> list[dict]:
+    items, off_map = [], []
+    for b in load_interim("osm_batterie")["plants"]:
+        at = loc.place(b["lon"], b["lat"])
+        if at is None:
+            off_map.append(b["osm"])
+            continue
+        name = b["name"] or (f"Accumulo di {b['operator']}" if b["operator"] else "Accumulo a batteria")
+        mw = b["mw"]
+        mw = int(mw) if mw is not None and mw == int(mw) else mw
+        parts = [f"Gestore: {b['operator']}" if b["operator"] else "Gestore non indicato",
+                 f"potenza {str(mw).replace('.', ',')} MW" if mw is not None else "potenza non indicata"]
+        if comune_name.get(at["county"]):
+            parts.append(f"comune di {comune_name[at['county']]}")
+        items.append(_item("battery", name, at, mw, "; ".join(parts)))
+    if off_map:
+        print(f"    ! {len(off_map)} batteries too far from Italian land to place: {off_map}")
+    return items
+
+
 def _settle(items: list[dict], grid) -> int:
     """Round x/y, and move any point whose rounded position is not in its cell (offshore or snapped sites,
     a cluster's mean point) to that cell's centre, so x/y and cell always agree. Returns how many moved."""
@@ -525,6 +556,7 @@ def build() -> None:
 
     plants, wind_note = power_plants(loc, places, region_name)
     items = plants + concessions(loc, by_name) + reservoirs(loc, by_name) + mines(loc, by_name, {_norm(c["name"]): c["name"] for c in comuni})
+    items += batteries(loc, {c["geoid"]: c["name"] for c in comuni})
     all_types = make_types(wind_note)
     rank = {t["id"]: i for i, t in enumerate(all_types)}
     items.sort(key=lambda it: (rank[it["type"]], -(it["value"] or 0)))
@@ -546,7 +578,7 @@ def build() -> None:
 ENERGY_NOTE = ("Only the power plants and the wind, solar and geothermal clusters mapped as resources, each above its "
                "type's size threshold (e.g. gas plants of 400 MW or more), are counted, from ENTSO-E data of about "
                "2019: this is not the region's total generating capacity (rooftop and small solar, small hydro and most "
-               "wind are missing).")
+               "wind are missing). Battery storage counts only the plants mapped in OpenStreetMap (a partial list).")
 
 
 def energy_by_state() -> dict[str, dict] | None:

@@ -85,7 +85,7 @@ export function comuneCard(ctx) {
   return `<div class="qv-card-in">
     <p class="qv-kind">${esc(ctx.data.name)}${ctx.prov ? ` · ${esc(ctx.prov)}` : ""}</p>
     <h2 class="qv-zone" tabindex="-1">${ctx.zones.length === 1 ? "1 zona" : `${ctx.zones.length} zone`} di quotazione</h2>
-    <p class="qv-hint">${m === "reddito" ? "Reddito medio stimato per zona; in alto la media del comune." : "Valori mediani del comune."} Tocca una zona sulla mappa o nell'elenco.</p>
+    <p class="qv-hint">${m === "reddito" ? "Reddito medio stimato per zona; in alto la media del comune." : "Valori mediani del comune."} Tocca una zona sulla mappa o nell'elenco.${m === "reddito" ? `<span class="qv-hint-n">${INCOME_NOTE}</span>` : ""}</p>
     ${numbers(ctx, ctx.med, ctx.med, false)}
     <div class="qv-list-head"><h3>Classifica per ${m}</h3>
       <button type="button" class="qv-sort" data-act="sort" aria-label="Ordine della classifica">${ctx.dir === "asc" ? "Dal più basso ▴" : "Dal più alto ▾"}</button></div>

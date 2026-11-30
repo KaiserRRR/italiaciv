@@ -20,7 +20,7 @@ class IspraMiniere(Source):
         title="Miniere attive, banca dati GeMMA (db minerario INSPIRE)",
         publisher="ISPRA, Servizio Geologico d'Italia",
         homepage="https://sinacloud.isprambiente.it/arcgisina/rest/services/db_minerario_inspire/miniere_attive/MapServer",
-        license="Condizioni d'uso da verificare (ISPRA, Servizio Geologico d'Italia)",
+        license="CC BY 4.0",
         description="Le 76 miniere attive del livello «miniere_attive» con la posizione, il minerale o i minerali della "
         "concessione, il comune, il tipo di coltivazione (a cielo aperto o in sotterraneo) e, dove è indicata, la "
         "superficie della concessione in ettari. La produzione dei singoli siti non è pubblicata: la mappa usa la "
