@@ -322,7 +322,7 @@ function paintTab(ctx, ox, oy, W, badge) {
 /**
  * Paint one banner with its upper-left plate corner at (ox, oy). W = plate width, H = total height (both tiers).
  */
-function paintBanner(ctx, ox, oy, W, m, L, col, { selected, showYields, ptr = null, badge = null }) {
+function paintBanner(ctx, ox, oy, W, m, L, col, { selected, showYields, ptr = null, badge = null, below = false }) {
   const NH = L.h;
   if (badge) paintTab(ctx, ox, oy, W, badge); // first: the plate covers its foot
   const metal = selected ? GOLD : BRONZE;
@@ -357,11 +357,17 @@ function paintBanner(ctx, ox, oy, W, m, L, col, { selected, showYields, ptr = nu
   // pointer down to the city
   const pcx = ox + (ptr == null ? W / 2 : ptr);
   ctx.beginPath();
-  ctx.moveTo(pcx - 4.5, bottom - 1);
-  ctx.lineTo(pcx + 4.5, bottom - 1);
-  ctx.lineTo(pcx, bottom + POINTER);
+  if (below) { // the plate hangs under the city: the pointer goes up from its top rim
+    ctx.moveTo(pcx - 4.5, oy + 1);
+    ctx.lineTo(pcx + 4.5, oy + 1);
+    ctx.lineTo(pcx, oy - POINTER);
+  } else {
+    ctx.moveTo(pcx - 4.5, bottom - 1);
+    ctx.lineTo(pcx + 4.5, bottom - 1);
+    ctx.lineTo(pcx, bottom + POINTER);
+  }
   ctx.closePath();
-  ctx.fillStyle = vGrad(ctx, bottom - 1, bottom + POINTER, [metal[1], metal[2]]);
+  ctx.fillStyle = below ? vGrad(ctx, oy - POINTER, oy + 1, [metal[0], metal[1]]) : vGrad(ctx, bottom - 1, bottom + POINTER, [metal[1], metal[2]]);
   ctx.fill();
   ctx.lineWidth = 0.8;
   ctx.strokeStyle = INK;
@@ -622,6 +628,7 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
     let tiered = showYields && m.parts.length > 0 && tierOk;
     const badge0 = badges && showYields ? badgeFor(badges, city) : null;
     let width, height, x, y, rect, ptr, tab;
+    let below = false; // the plate hung under the city, the last resort before dropping it
     let side = 0; // -1 / +1: the plate slid to one side of the city, tried when the centred plate collides
     const layout = () => {
       width = Math.ceil(tiered ? Math.max(m.plateW, m.tierW + 12) : m.plateW);
@@ -640,6 +647,10 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
       y = Math.round(sy - Math.max(10, Rpx * (cityIsDot(city, Rpx) ? 0.55 : 0.75)) - height);
       tab = tiered && badge0 ? TAB_H : 0;
       rect = { x: x - GAP_X, y: y - GAP_Y - tab, w: width + 2 * GAP_X, h: height + POINTER + 2 * GAP_Y + tab };
+      if (below) {
+        y = Math.round(sy + Math.max(5, Rpx * 0.45)) + POINTER;
+        rect = { x: x - GAP_X, y: y - POINTER - GAP_Y, w: width + 2 * GAP_X, h: height + POINTER + 2 * GAP_Y };
+      }
     };
     layout();
     if (blocked(rect) && tiered) {
@@ -647,9 +658,11 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
       layout();
     }
     // Dense regions (the Po valley, Puglia): a neighbour's plate is in the way, so try beside the city before giving up.
-    for (const s2 of [-1, 1]) {
+    for (const [s2, b2] of [[-1, false], [1, false], [0, true], [-1, true], [1, true]]) {
       if (!blocked(rect)) break;
+      if (b2 && (tiered || tab)) break;
       side = s2;
+      below = b2;
       layout();
     }
     if (blocked(rect)) continue;
@@ -665,8 +678,8 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
     const dimmed = !selected && w.dim && w.dim[city.cell];
     const alpha = Math.min(focused || city === hov ? 1 : FOCUS_FADE, dimmed ? 0.5 : 1);
     const badge = tab ? badge0 : null;
-    const flags = { selected, showYields: tiered, ptr, badge };
-    const key = `${city.id}|${L.name}|${tiered ? 1 : 0}|${selected ? 1 : 0}|${scale}|${col.join(",")}|${width}|${ptr ?? ""}|${badge ? `${badge.label}|${badge.color}` : ""}`;
+    const flags = { selected, showYields: tiered, ptr, badge, below };
+    const key = `${city.id}|${L.name}|${tiered ? 1 : 0}|${selected ? 1 : 0}|${scale}|${col.join(",")}|${width}|${ptr ?? ""}|${below ? 1 : 0}|${badge ? `${badge.label}|${badge.color}` : ""}`;
     const sp = bannerSprite(key, m, L, col, width, height, scale, flags);
     if (alpha < 1) ctx.globalAlpha = alpha;
     if (sp) {
