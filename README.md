@@ -1,6 +1,6 @@
 # italiaciv: l'Italia come un gioco di strategia, da dati pubblici
 
-Un progetto di [Roberto Ruggeri](https://www.linkedin.com/in/robertoruggeri/): edizione italiana di [usaciv](https://karpathy.ai/usaciv/) di Andrej Karpathy (licenza MIT, vedi `LICENSE`). La mappa
+Un progetto di [Roberto Ruggeri](https://www.linkedin.com/in/robertoruggeri/). Nasce da [usaciv](https://karpathy.ai/usaciv/) di Andrej Karpathy (licenza MIT, vedi `LICENSE`) e lo estende con 20 lenti in più, la vista «Quartieri» e la qualità dell'aria. La mappa
 disegna l'Italia vera come una mappa 4X a esagoni, con le stesse parti dell'originale: terreno, regioni, città con le
 rese, lenti, risorse, strade e ferrovie, porti e aeroporti, forti, meraviglie, rotte commerciali, la vista città con
 cittadini e distretti, dieci consiglieri e l'Almanacco con le fonti. L'interfaccia è in italiano.

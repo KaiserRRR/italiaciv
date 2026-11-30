@@ -34,8 +34,9 @@ export function initPedia(data) {
       <p><b>Le città</b> sono i 515 sistemi locali del lavoro ISTAT del 2021: gruppi di comuni legati dagli spostamenti
       quotidiani casa-lavoro, come le aree metropolitane americane. Prendono il nome del comune principale e i loro
       numeri valgono per tutto il sistema, non solo per il capoluogo: per questo Roma supera i 4 milioni.</p>
-      <p>italiaciv è un progetto di <a href="https://www.linkedin.com/in/robertoruggeri/" target="_blank" rel="noopener">Roberto Ruggeri</a>. È un'edizione italiana di <a href="https://karpathy.ai/usaciv/" target="_blank" rel="noopener">usaciv</a>
-      di Andrej Karpathy (licenza MIT). Dove un dato americano non ha un equivalente italiano aperto, la mappa usa il
+      <p>italiaciv è un progetto di <a href="https://www.linkedin.com/in/robertoruggeri/" target="_blank" rel="noopener">Roberto Ruggeri</a>. Nasce da <a href="https://karpathy.ai/usaciv/" target="_blank" rel="noopener">usaciv</a>
+      di Andrej Karpathy (licenza MIT), che ha disegnato così gli Stati Uniti, e lo estende: 20 lenti in più, la vista
+      «Quartieri» con prezzi, affitti e redditi zona per zona, la qualità dell'aria. Dove un dato americano non ha un equivalente italiano aperto, la mappa usa il
       più vicino e lo dice nella sua descrizione; dove non c'è nulla, il dato manca invece di essere inventato.</p>
       <h4>Contribuire</h4>
       <p>La mappa è gratuita e il codice è aperto. Se un numero non torna o manca un dato,
