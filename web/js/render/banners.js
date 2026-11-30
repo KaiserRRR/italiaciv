@@ -24,6 +24,7 @@ import { compact, popShort } from "../ext/cityView/fmt.js"; // format.js plus a 
 import { isCapital } from "../world.js";
 import { cityIsDot } from "./art/city.js";
 import { popScale } from "./popScale.js";
+import { placeOrder, placeWeight } from "./capoluoghi.js";
 
 const SERIF = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
 const SANS = "-apple-system, system-ui, sans-serif";
@@ -584,9 +585,10 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
   const minPop = popFloor(Rpx);
   const showYields = Rpx > 24;
   const L = Rpx < 8 ? LAYOUTS.compact : LAYOUTS.full;
-  // count budget: about 0.3 plates per plate-sized patch of screen (the plates themselves stay well under that)
+  // count budget: about 0.6 plates per plate-sized patch of screen. The original used 0.3, sized on US metros far
+  // apart; Italian provinces sit closer, and at 0.3 a regional view left out capoluoghi with room to spare.
   const unit = L === LAYOUTS.compact ? 170 * 50 : 320 * 90;
-  const budget = Math.max(6, Math.round(((cam.w * cam.h) / unit) * 0.3));
+  const budget = Math.max(6, Math.round(((cam.w * cam.h) / unit) * 0.6));
   const tierMax = Math.max(3, Math.min(TIER_MAX, Math.round((cam.w * cam.h) / TIER_AREA)));
   const t = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
   const scale = t ? Math.max(0.5, Math.round(Math.hypot(t.a, t.b) * 4) / 4) : 1;
@@ -595,7 +597,7 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
   const sel = state.selectedCity || null;
   const hov = state.hoverCell >= 0 ? w.cityByCell?.get(state.hoverCell) ?? null : null;
   const focus = state.bannerFocus || null;
-  const cities = state.cities;
+  const cities = placeOrder(state.cities);
   // Horizontal room for plates: the screen, or state.bannerBounds {x0, x1} (css px) beside an open dock.
   const bx0 = state.bannerBounds?.x0 ?? 0, bx1 = state.bannerBounds?.x1 ?? cam.w;
   const badges = state.cityBadges || null; // Map id → {label, color}: the city-type tab on tiered banners
@@ -607,7 +609,7 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
     const city = pinned ? sel : cities[k];
     if (!pinned) {
       if (city === sel) continue; // already placed
-      if (city.population < minPop || shown >= budget) break; // cities are sorted by population
+      if (placeWeight(city) < minPop || shown >= budget) break; // placing order: population, capoluoghi weighted up
     }
     if (city.cell == null) continue;
     const [sx, sy] = cam.toScreen(grid.cx(city.cell), grid.cy(city.cell));
@@ -620,12 +622,13 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
     let tiered = showYields && m.parts.length > 0 && tierOk;
     const badge0 = badges && showYields ? badgeFor(badges, city) : null;
     let width, height, x, y, rect, ptr, tab;
+    let side = 0; // -1 / +1: the plate slid to one side of the city, tried when the centred plate collides
     const layout = () => {
       width = Math.ceil(tiered ? Math.max(m.plateW, m.tierW + 12) : m.plateW);
       height = L.h + (tiered ? L.yieldH - 2 : 0);
-      x = Math.round(sx - width / 2);
+      x = Math.round(sx - width / 2 + side * (width / 2 - 12));
       // A city near the screen edge keeps its whole plate on screen; the pointer still aims at the city.
-      ptr = null;
+      ptr = side ? Math.round(sx - x) : null;
       if (sx >= bx0 - 24 && sx <= bx1 + 24 && bx1 - bx0 > width + 16) {
         const cx = Math.max(bx0 + EDGE, Math.min(bx1 - EDGE - width, x));
         if (cx !== x) {
@@ -641,6 +644,12 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
     layout();
     if (blocked(rect) && tiered) {
       tiered = false; // no room for the yield row: try the one-line plate
+      layout();
+    }
+    // Dense regions (the Po valley, Puglia): a neighbour's plate is in the way, so try beside the city before giving up.
+    for (const s2 of [-1, 1]) {
+      if (!blocked(rect)) break;
+      side = s2;
       layout();
     }
     if (blocked(rect)) continue;
