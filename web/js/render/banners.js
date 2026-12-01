@@ -46,6 +46,8 @@ const LAYOUTS = {
 const MINI = {
   full: { name: "full-mini", h: 17, bigPx: 11.5, big: `600 11.5px ${SERIF}`, small: `600 10px ${SERIF}`, star: 8.5 },
   compact: { name: "compact-mini", h: 16, bigPx: 11, big: `600 11px ${SERIF}`, small: `600 10px ${SERIF}`, star: 8 },
+  // the phone's national view: smaller still, so more capoluoghi find a spot (a phone screen is dense enough to read it)
+  slim: { name: "slim-mini", h: 14, bigPx: 10, big: `600 10px ${SERIF}`, small: `600 9px ${SERIF}`, star: 7 },
 };
 const MINI_NOTCH = 5; // width of the state-coloured notch at the left end of a reduced plate
 const POINTER = 4; // height of the little pointer under the banner
@@ -712,12 +714,12 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
   const minPop = popFloor(Rpx);
   const showYields = Rpx > 24;
   const L = Rpx < 8 ? LAYOUTS.compact : LAYOUTS.full;
-  const ML = L === LAYOUTS.compact ? MINI.compact : MINI.full;
   // count budget: 0.6 plates per plate-sized patch of screen in the national view, 1.2 closer in. The original used
   // 0.3, sized on US metros far apart; Italian provinces sit closer, and a regional view left out capoluoghi with
   // room to spare. Collisions still keep the plates apart.
   const unit = L === LAYOUTS.compact ? 170 * 50 : 320 * 90;
   const national = L === LAYOUTS.compact, slim = cam.w < 700 && national;
+  const ML = slim ? MINI.slim : national ? MINI.compact : MINI.full;
   const workCap = national ? REPAIR_WORK_NATIONAL : REPAIR_WORK, capShade = CAP_SHADE * Math.min(cam.w, cam.h);
   const budget = Math.max(6, Math.round(((cam.w * cam.h) / unit) * (L === LAYOUTS.compact ? 0.6 : 1.2) * (slim ? SLIM_BUDGET : 1)));
   const tierMax = Math.max(3, Math.min(TIER_MAX, Math.round((cam.w * cam.h) / TIER_AREA)));
