@@ -74,25 +74,46 @@ function foldLegends(area) {
 }
 
 // Phones: when the map layers menu (#map-layers-pop, added by app/api.js) is squeezed, cut it to a whole number of
-// rows so none is shown in half, snap its scrolling to the rows and fade the bottom edge (.ml-more) while more follow.
+// rows so none is shown in half, snap its scrolling to the rows and fade the edges below the sticky title
+// (.ml-less) and at the bottom (.ml-more) while rows hide past them.
 function fitLayersMenu(area) {
   if (!area || area.dataset.layersWatch) return;
   area.dataset.layersWatch = "1";
-  let pop = null, raf = 0;
-  const fade = () => pop && pop.classList.toggle("ml-more", isPhone() && pop.scrollTop < pop.scrollHeight - pop.clientHeight - 1);
+  let pop = null, raf = 0, step = 0, settle = 0, touching = false;
+  const fade = () => {
+    if (!pop) return;
+    const on = isPhone() && step > 0;
+    pop.classList.toggle("ml-less", on && pop.scrollTop > 1);
+    pop.classList.toggle("ml-more", on && pop.scrollTop < pop.scrollHeight - pop.clientHeight - 1);
+  };
+  // CSS snapping already rests on a row; this catches engines or gestures that stop in between.
+  const rest = () => {
+    settle = 0;
+    if (!pop || !step || touching) return;
+    const max = pop.scrollHeight - pop.clientHeight;
+    const to = Math.min(max, Math.round(pop.scrollTop / step) * step);
+    if (Math.abs(to - pop.scrollTop) > 0.5) pop.scrollTo({ top: to, behavior: "smooth" });
+  };
+  const onScroll = () => {
+    fade();
+    clearTimeout(settle);
+    settle = setTimeout(rest, 180);
+  };
   const fit = () => {
     raf = 0;
     if (!pop || pop.hidden) return;
     pop.style.maxHeight = "";
     pop.style.scrollPaddingTop = "";
+    step = 0;
     const rows = [...pop.querySelectorAll(".ml-row")];
     if (isPhone() && rows.length > 1 && pop.scrollHeight > pop.clientHeight + 1) {
       const top = pop.getBoundingClientRect().top + pop.clientTop - pop.scrollTop;
       const start = rows[0].getBoundingClientRect().top - top;
-      const step = rows[1].getBoundingClientRect().top - rows[0].getBoundingClientRect().top;
+      step = rows[1].getBoundingClientRect().top - rows[0].getBoundingClientRect().top;
       const n = Math.max(1, Math.floor((pop.clientHeight - start + 0.5) / step));
       pop.style.maxHeight = `${pop.offsetHeight - pop.clientHeight + start + n * step}px`;
       pop.style.scrollPaddingTop = `${start}px`;
+      pop.style.setProperty("--ml-start", `${start}px`);
     }
     fade();
   };
@@ -105,7 +126,11 @@ function fitLayersMenu(area) {
     pop = p;
     ro?.observe(pop);
     mo?.observe(pop, { childList: true, attributes: true, attributeFilter: ["hidden"] });
-    pop.addEventListener("scroll", fade, { passive: true });
+    pop.addEventListener("scroll", onScroll, { passive: true });
+    pop.addEventListener("touchstart", () => { touching = true; }, { passive: true });
+    const lift = () => { touching = false; clearTimeout(settle); settle = setTimeout(rest, 180); };
+    pop.addEventListener("touchend", lift, { passive: true });
+    pop.addEventListener("touchcancel", lift, { passive: true });
     queue();
   };
   ro?.observe(area);

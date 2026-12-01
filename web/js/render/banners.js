@@ -42,6 +42,12 @@ const LAYOUTS = {
     capMin: 27, spec: 14, star: 8.5, chev: 6, yieldH: 15, yieldIcon: 11, yieldFont: `600 9px ${SANS}`, yieldGap: 11,
   },
 };
+// The reduced plate of each layout: name only, lower case at 10px so it stays legible.
+const MINI = {
+  full: { name: "full-mini", h: 17, bigPx: 11.5, big: `600 11.5px ${SERIF}`, small: `600 10px ${SERIF}`, star: 8.5 },
+  compact: { name: "compact-mini", h: 16, bigPx: 11, big: `600 11px ${SERIF}`, small: `600 10px ${SERIF}`, star: 8 },
+};
+const MINI_NOTCH = 5; // width of the state-coloured notch at the left end of a reduced plate
 const POINTER = 4; // height of the little pointer under the banner
 const TAB_H = 11; // the city-type tab above the plate (its foot tucks under the plate's top rim)
 const TAB_FONT = `700 7.6px ${SANS}`;
@@ -188,6 +194,27 @@ function measure(ctx, city, yields, nation, L) {
     runs, nameW, capital, pop, popW, chevW, capW, parts, yieldsW, tierW, spec, specW, plateW,
     growth, growthTxt, growthW, nation, yields, cityRef: city.name + city.population,
   };
+  metrics.set(key, m);
+  return m;
+}
+
+/** The reduced plate's layout (name runs and width), cached like measure(). */
+function measureMini(ctx, city, ML) {
+  const key = `${city.id}|${ML.name}`;
+  let m = metrics.get(key);
+  if (m && m.cityRef === city.name) return m;
+  ctx.save();
+  const runs = smallCapRuns(city.name);
+  let nameW = 0;
+  for (const r of runs) {
+    ctx.font = r.big ? ML.big : ML.small;
+    r.w = ctx.measureText(r.t).width;
+    nameW += r.w;
+  }
+  ctx.restore();
+  const capital = isCapital(city);
+  const plateW = Math.ceil(1.6 + MINI_NOTCH + 5 + (capital ? ML.star + 3 : 0) + nameW + 7 + 1.6);
+  m = { runs, nameW, capital, plateW, cityRef: city.name };
   metrics.set(key, m);
   return m;
 }
@@ -342,9 +369,81 @@ function paintTab(ctx, ox, oy, W, badge) {
 }
 
 /**
+ * The pointer from a plate (upper-left corner at ox, oy; W wide, NH tall, its lowest edge at `bottom`) to its city:
+ * down from the bottom edge, up from the top rim when the plate hangs below, sideways when it stands beside.
+ */
+function paintPointer(ctx, ox, oy, W, NH, bottom, metal, ptr, below, beside) {
+  const pcx = ox + (ptr == null ? W / 2 : ptr);
+  ctx.beginPath();
+  if (beside) { // the plate stands level with the city: the pointer goes sideways from its near end
+    const cy = oy + NH / 2, ex = beside > 0 ? ox + 1 : ox + W - 1;
+    ctx.moveTo(ex, cy - 4.5);
+    ctx.lineTo(ex, cy + 4.5);
+    ctx.lineTo(beside > 0 ? ox - POINTER : ox + W + POINTER, cy);
+  } else if (below) { // the plate hangs under the city: the pointer goes up from its top rim
+    ctx.moveTo(pcx - 4.5, oy + 1);
+    ctx.lineTo(pcx + 4.5, oy + 1);
+    ctx.lineTo(pcx, oy - POINTER);
+  } else {
+    ctx.moveTo(pcx - 4.5, bottom - 1);
+    ctx.lineTo(pcx + 4.5, bottom - 1);
+    ctx.lineTo(pcx, bottom + POINTER);
+  }
+  ctx.closePath();
+  ctx.fillStyle = beside ? metal[1] : below ? vGrad(ctx, oy - POINTER, oy + 1, [metal[0], metal[1]]) : vGrad(ctx, bottom - 1, bottom + POINTER, [metal[1], metal[2]]);
+  ctx.fill();
+  ctx.lineWidth = 0.8;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+}
+
+/**
+ * The reduced plate, for a capoluogo with no room for the full one: the same frame and small-caps name, the state
+ * colour as a notch at its left end, no population or specialty. Upper-left corner at (ox, oy), W wide.
+ */
+function paintMini(ctx, ox, oy, W, mm, ML, col, { ptr = null, below = false, beside = 0 }) {
+  const NH = ML.h;
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.6)";
+  ctx.shadowBlur = 4;
+  ctx.shadowOffsetY = 1.5;
+  ctx.fillStyle = "rgba(0,0,0,0.9)";
+  roundRect(ctx, ox, oy, W, NH, 4);
+  ctx.fill();
+  ctx.restore();
+  paintPointer(ctx, ox, oy, W, NH, oy + NH, BRONZE, ptr, below, beside);
+  const [ix, iy, iw, ih, ir] = bevelFrame(ctx, ox, oy, W, NH, 4, BRONZE, ["#2b3849", "#18212d", "#0e141b"]);
+  ctx.save();
+  roundRect(ctx, ix, iy, iw, ih, ir);
+  ctx.clip();
+  ctx.fillStyle = vGrad(ctx, iy, iy + ih, [css(shade(col, 0.3)), css(col), css(shade(col, -0.32))]);
+  ctx.fillRect(ix, iy, MINI_NOTCH, ih);
+  let tx = ix + MINI_NOTCH + 5;
+  const ty = oy + NH / 2 + 0.5;
+  if (mm.capital) {
+    const sr = ML.star / 2;
+    star(ctx, tx + sr, ty, sr);
+    ctx.fillStyle = vGrad(ctx, ty - sr, ty + sr, ["#fff3b8", "#e6b23c", "#a8761c"]);
+    ctx.fill();
+    tx += ML.star + 3;
+  }
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  const base = ty + ML.bigPx * 0.35;
+  for (const r of mm.runs) {
+    ctx.font = r.big ? ML.big : ML.small;
+    liftedText(ctx, r.t, tx, base, "#f4e8c8", false);
+    tx += r.w;
+  }
+  ctx.restore();
+}
+
+/**
  * Paint one banner with its upper-left plate corner at (ox, oy). W = plate width, H = total height (both tiers).
  */
-function paintBanner(ctx, ox, oy, W, m, L, col, { selected, showYields, ptr = null, badge = null, below = false, beside = 0 }) {
+function paintBanner(ctx, ox, oy, W, m, L, col, flags) {
+  if (flags.mini) return paintMini(ctx, ox, oy, W, m, L, col, flags);
+  const { selected, showYields, ptr = null, badge = null, below = false, beside = 0 } = flags;
   const NH = L.h;
   if (badge) paintTab(ctx, ox, oy, W, badge); // first: the plate covers its foot
   const metal = selected ? GOLD : BRONZE;
@@ -376,29 +475,7 @@ function paintBanner(ctx, ox, oy, W, m, L, col, { selected, showYields, ptr = nu
     ctx.restore();
   }
 
-  // pointer down to the city
-  const pcx = ox + (ptr == null ? W / 2 : ptr);
-  ctx.beginPath();
-  if (beside) { // the plate stands level with the city: the pointer goes sideways from its near end
-    const cy = oy + NH / 2, ex = beside > 0 ? ox + 1 : ox + W - 1;
-    ctx.moveTo(ex, cy - 4.5);
-    ctx.lineTo(ex, cy + 4.5);
-    ctx.lineTo(beside > 0 ? ox - POINTER : ox + W + POINTER, cy);
-  } else if (below) { // the plate hangs under the city: the pointer goes up from its top rim
-    ctx.moveTo(pcx - 4.5, oy + 1);
-    ctx.lineTo(pcx + 4.5, oy + 1);
-    ctx.lineTo(pcx, oy - POINTER);
-  } else {
-    ctx.moveTo(pcx - 4.5, bottom - 1);
-    ctx.lineTo(pcx + 4.5, bottom - 1);
-    ctx.lineTo(pcx, bottom + POINTER);
-  }
-  ctx.closePath();
-  ctx.fillStyle = beside ? metal[1] : below ? vGrad(ctx, oy - POINTER, oy + 1, [metal[0], metal[1]]) : vGrad(ctx, bottom - 1, bottom + POINTER, [metal[1], metal[2]]);
-  ctx.fill();
-  ctx.lineWidth = 0.8;
-  ctx.strokeStyle = INK;
-  ctx.stroke();
+  paintPointer(ctx, ox, oy, W, NH, bottom, metal, ptr, below, beside);
 
   // lower tier: yield row, tucked under the plate
   if (tierH) {
@@ -619,6 +696,7 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
   const minPop = popFloor(Rpx);
   const showYields = Rpx > 24;
   const L = Rpx < 8 ? LAYOUTS.compact : LAYOUTS.full;
+  const ML = L === LAYOUTS.compact ? MINI.compact : MINI.full;
   // count budget: 0.6 plates per plate-sized patch of screen in the national view, 1.2 closer in. The original used
   // 0.3, sized on US metros far apart; Italian provinces sit closer, and a regional view left out capoluoghi with
   // room to spare. Collisions still keep the plates apart.
@@ -657,10 +735,12 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
   // it under the city (the last resort). Sets e.x, e.y, e.ptr, e.rect when `apply`, and returns the collision rect.
   const layout = (e, [side, below, beside = 0], apply = true) => {
     const { sx, sy, width, height, tab } = e;
+    // a reduced plate keeps a thinner margin: its neighbours' own margins still hold it 4-7 px away from them
+    const gx = e.mini ? 2 : GAP_X, gy = e.mini ? 0 : GAP_Y;
     if (beside) { // level with the city, to its right (+1) or left (-1), the pointer aimed sideways at it
       const gap = Math.round(Math.max(8, Rpx * 0.6)) + POINTER;
       const x = Math.round(beside > 0 ? sx + gap : sx - gap - width), y = Math.round(sy - height / 2);
-      const rect = { x: x - POINTER - GAP_X, y: y - GAP_Y, w: width + 2 * (POINTER + GAP_X), h: height + 2 * GAP_Y };
+      const rect = { x: x - POINTER - gx, y: y - gy, w: width + 2 * (POINTER + gx), h: height + 2 * gy };
       if (x < bx0 + EDGE || x + width > bx1 - EDGE) rect.off = true; // no sliding here: it would leave the city
       walled(rect);
       if (apply) Object.assign(e, { x, y, ptr: null, rect, below: false, beside });
@@ -679,11 +759,11 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
     let y, rect;
     if (below) {
       y = Math.round(sy + Math.max(5, Rpx * 0.45)) + POINTER;
-      rect = { x: x - GAP_X, y: y - POINTER - GAP_Y, w: width + 2 * GAP_X, h: height + POINTER + 2 * GAP_Y };
+      rect = { x: x - gx, y: y - POINTER - gy, w: width + 2 * gx, h: height + POINTER + 2 * gy };
     } else {
       // Full city tiles (towers, the capitol dome) stand taller than a dot: lift the plate clear of them.
       y = Math.round(sy - Math.max(10, Rpx * (cityIsDot(e.city, Rpx) ? 0.55 : 0.75)) - height);
-      rect = { x: x - GAP_X, y: y - GAP_Y - tab, w: width + 2 * GAP_X, h: height + POINTER + 2 * GAP_Y + tab };
+      rect = { x: x - gx, y: y - gy - tab, w: width + 2 * gx, h: height + POINTER + 2 * gy + tab };
     }
     walled(rect);
     if (apply) Object.assign(e, { x, y, ptr, rect, below, beside: 0 });
@@ -742,6 +822,20 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
     }
     return false;
   };
+  // The reduced plate in the same spots (moving one plate in the way if need be); back to the full size if it fails.
+  const fitMini = (e) => {
+    e.mini = measureMini(ctx, e.city, ML);
+    Object.assign(e, { tiered: false, tab: 0, width: e.mini.plateW, height: ML.h });
+    const spot = SPOTS.find((s) => {
+      const r = layout(e, s, false);
+      return !r.off && !blocked(r);
+    });
+    if (spot) layout(e, spot);
+    if (spot || repair(e, 2, 3)) return true;
+    e.mini = null;
+    size(e, false);
+    return false;
+  };
 
   for (let k = sel ? -1 : 0; k < cities.length; k++) {
     const pinned = k < 0; // the selected city goes first, whatever its size
@@ -780,8 +874,14 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
       const r = layout(e, s, false);
       return !r.off && !blocked(r);
     });
+    let fits = !!spot;
     if (spot) layout(e, spot);
-    else if (pinned || !(cap ? repair(e, pop >= BIG ? 2 : 1, pop >= BIG ? 3 : 2) : townRepairs-- > 0 && repair(e, 0, 2))) {
+    else if (!pinned) fits = cap ? repair(e, pop >= BIG ? 2 : 1, pop >= BIG ? 3 : 2) : townRepairs-- > 0 && repair(e, 0, 2);
+    // Last resort for a capoluogo: the reduced plate (name only), one that fits casts no shade. Never for the selected
+    // city, which goes first and keeps its full plate; the hovered one tries the full plate first, as every city does,
+    // and falls back to the reduced one rather than vanish under the pointer.
+    if (!fits && cap && !pinned) fits = fitMini(e);
+    if (!fits) {
       if (sx > 0 && sx < cam.w && sy > 0 && sy < cam.h) {
         // dropped by the screen edge, the lens dock or the minimap rather than by other plates: no shade
         if (spotsOf(e).some((s) => !layout(e, s, false).off)) {
@@ -795,22 +895,23 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
     }
     placed.push(e);
     const onScreen = e.x + e.width > 0 && e.x < cam.w && e.y + e.height > 0 && e.y < cam.h;
-    if (!pinned && onScreen) {
+    if (!pinned && onScreen && !e.mini) { // the count budget is for full plates: a reduced one only fills a gap
       shown++;
       if (e.tiered && city !== hov) tiers++;
     }
   }
 
   for (const e of placed) {
-    const { city, focused, m, tiered, width, height, x, y, ptr, below, beside, tab } = e;
+    const { city, focused, tiered, width, height, x, y, ptr, below, beside, tab, mini } = e;
+    const m = mini || e.m, PL = mini ? ML : L;
     const col = w.stateColor[w.raw.owner[city.cell]] || [190, 190, 190];
     const selected = sel === city;
     const dimmed = !selected && w.dim && w.dim[city.cell];
     const alpha = Math.min(focused || city === hov ? 1 : FOCUS_FADE, dimmed ? 0.5 : 1);
     const badge = tab ? e.badge0 : null;
-    const flags = { selected, showYields: tiered, ptr, badge, below, beside };
-    const key = `${city.id}|${L.name}|${tiered ? 1 : 0}|${selected ? 1 : 0}|${scale}|${col.join(",")}|${width}|${ptr ?? ""}|${below ? 1 : 0}|${beside}|${badge ? `${badge.label}|${badge.color}` : ""}`;
-    const sp = bannerSprite(key, m, L, col, width, height, scale, flags);
+    const flags = { selected, showYields: tiered, ptr, badge, below, beside, mini: !!mini };
+    const key = `${city.id}|${PL.name}|${tiered ? 1 : 0}|${selected ? 1 : 0}|${scale}|${col.join(",")}|${width}|${ptr ?? ""}|${below ? 1 : 0}|${beside}|${badge ? `${badge.label}|${badge.color}` : ""}`;
+    const sp = bannerSprite(key, m, PL, col, width, height, scale, flags);
     if (alpha < 1) ctx.globalAlpha = alpha;
     if (sp) {
       let dx = x - PAD, dy = y - PAD - tab;
@@ -821,12 +922,12 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
       ctx.drawImage(sp.canvas, dx, dy, sp.cssW, sp.cssH);
     } else {
       ctx.save();
-      paintBanner(ctx, x, y, width, m, L, col, flags);
+      paintBanner(ctx, x, y, width, m, PL, col, flags);
       ctx.restore();
     }
     ctx.globalAlpha = 1;
 
-    hits.push({ x, y: y - tab, w: width, h: height + tab, city, specialty: m.spec?.key ?? null });
+    hits.push({ x, y: y - tab, w: width, h: height + tab, city, specialty: m.spec?.key ?? null, mini: !!mini });
   }
   hits.dropped = dropped;
   return hits;
