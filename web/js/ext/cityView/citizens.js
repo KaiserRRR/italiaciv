@@ -142,7 +142,9 @@ export function citizensHtml(m, data) {
   const fb = row0.nativity?.foreign_born ?? row0.nativity?.shares?.foreign_born;
   const usFb = nat.nativity?.foreign_born ?? nat.nativity?.shares?.foreign_born;
   const chip = (v, us, fmt, lbl, tip) => (v == null ? "" : `<div class="cv-cz-chip" title="${esc(tip)}"><b>${fmt(v)}</b><span>${esc(lbl)}</span>${us != null ? `<small>Italia ${fmt(us)}</small>` : ""}</div>`);
-  const top = (row0.specialists || []).find((s) => s.ratio >= (data.rule?.specialist_high ?? 1.5));
+  // Without the census split the one "bachelors" count holds every degree: it cannot be set against the
+  // national share of first-level degrees alone.
+  const top = (row0.specialists || []).find((s) => s.ratio >= (data.rule?.specialist_high ?? 1.5) && (eduCensus || s.row !== "education"));
   // Only the rows the file has (the Italian file may carry fewer than the original five).
   const rowDefs = ROWS.filter((r) => !data.rows || r.id in data.rows || r.id in row0);
   const topRow = rowDefs.find((r) => r.id === top?.row);
@@ -159,24 +161,28 @@ export function citizensHtml(m, data) {
         <p class="muted cv-note">Per ${esc(c.name)} questo dato non c'è, quindi la riga resta vuota.</p></div>`;
     }
     const { keys, n, figs, natFigs } = rowModel(rd, row, nat[rd.id], groups, data.figures || {});
+    const merged = rd.id === "education" && !eduCensus;
+    const nameOf = (k) => (merged && k === "bachelors" ? "Laurea, tutti i titoli" : label[rd.id]?.[k] || k);
+    const shortOf = (k) => (merged && k === "bachelors" ? "Laurea" : SHORT[rd.id]?.[k] || k);
+    const natShare = (k) => (merged && k === "bachelors" ? nat.education?.bachelors_plus : nat[rd.id]?.shares?.[k]);
     if (!figs) return `<div class="cv-cz-row missing" data-row="${rd.id}">${head}<p class="muted cv-note">Nessun conteggio per questa riga.</p></div>`;
     const per = row.total / n;
     const cells = [];
     for (const k of keys) {
       for (let j = 0; j < (figs[k] || 0); j++) {
-        const sp = specs.get(`${rd.id}|${k}`);
+        const sp = merged ? null : specs.get(`${rd.id}|${k}`);
         const mark = sp ? (sp.ratio >= 1 ? "up" : "down") : "";
         // One tab stop per category (its first figure), not one per figure.
-        cells.push(`<span class="cv-fig${mark ? ` ${mark}` : ""}" tabindex="${j ? -1 : 0}" role="img" data-k="${esc(k)}" aria-label="${esc(label[rd.id]?.[k] || k)}"></span>`);
+        cells.push(`<span class="cv-fig${mark ? ` ${mark}` : ""}" tabindex="${j ? -1 : 0}" role="img" data-k="${esc(k)}" aria-label="${esc(nameOf(k))}"></span>`);
       }
     }
     // Legend: every category, with its share, the Italian share and a chevron for specialists. Categories that
     // round to no figure are still listed (greyed), so nothing silently disappears.
     const legend = keys.map((k) => {
-      const sh = row.shares?.[k], us = nat[rd.id]?.shares?.[k];
-      const sp = specs.get(`${rd.id}|${k}`);
+      const sh = row.shares?.[k], us = natShare(k);
+      const sp = merged ? null : specs.get(`${rd.id}|${k}`);
       const chev = sp ? `<em class="${sp.ratio >= 1 ? "up" : "down"}" title="${num(sp.ratio, 1)} volte la quota italiana">${sp.ratio >= 1 ? "▲" : "▼"}</em>` : "";
-      return `<span class="cv-cz-k${figs[k] ? "" : " zero"}" data-k="${esc(k)}" title="${esc(label[rd.id]?.[k] || k)}: ${sh != null ? pct(sh, 1) : "–"}${us != null ? ` (Italia ${pct(us, 1)})` : ""}${figs[k] ? "" : ". Arrotondata, non fa nessuna figura."}"><i style="background:${esc(CATEGORY_COLOR[rd.id]?.[k] || "#888")}"></i>${esc(SHORT[rd.id]?.[k] || k)} <small>${sh != null ? pct(sh, 0) : "–"}</small>${chev}</span>`;
+      return `<span class="cv-cz-k${figs[k] ? "" : " zero"}" data-k="${esc(k)}" title="${esc(nameOf(k))}: ${sh != null ? pct(sh, 1) : "–"}${us != null ? ` (Italia ${pct(us, 1)})` : ""}${figs[k] ? "" : ". Arrotondata, non fa nessuna figura."}"><i style="background:${esc(CATEGORY_COLOR[rd.id]?.[k] || "#888")}"></i>${esc(shortOf(k))} <small>${sh != null ? pct(sh, 0) : "–"}</small>${chev}</span>`;
     }).join("");
     // Italian comparison bar (shares), aligned with the figures' order.
     const usBar = nat[rd.id]?.shares ? `<div class="cv-cz-us" title="Composizione in Italia, stesso ordine"><span>ITA</span><div>${keys.map((k) => {

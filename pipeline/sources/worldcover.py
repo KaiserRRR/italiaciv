@@ -76,7 +76,7 @@ class WorldCover(Source):
     info = SourceInfo(
         id="worldcover",
         title="ESA WorldCover 10 m 2021 v200",
-        publisher="European Space Agency (ESA WorldCover consortium)",
+        publisher="Agenzia spaziale europea (consorzio ESA WorldCover)",
         homepage="https://esa-worldcover.org/",
         license="CC BY 4.0. © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) "
         "processed by ESA WorldCover consortium. Zanaga, D. et al., 2022, doi:10.5281/zenodo.7254221",

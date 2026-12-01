@@ -39,11 +39,11 @@ export function initPedia(data) {
       esagono appartiene alla regione e al comune che ne coprono la parte maggiore. Il terreno viene dalle quote
       misurate dentro l'esagono, la copertura del suolo dalle immagini satellitari.</p>
       <p><b>Le città</b> sono i 515 sistemi locali del lavoro ISTAT del 2021: gruppi di comuni legati dagli spostamenti
-      quotidiani casa-lavoro, come le aree metropolitane americane. Prendono il nome del comune principale e i loro
+      quotidiani casa-lavoro. Prendono il nome del comune principale e i loro
       numeri valgono per tutto il sistema, non solo per il capoluogo: per questo Roma supera i 4 milioni.</p>
       <p>italiaciv è un progetto di <a href="https://www.linkedin.com/in/robertoruggeri/" target="_blank" rel="noopener">Roberto Ruggeri</a>. Nasce da <a href="https://karpathy.ai/usaciv/" target="_blank" rel="noopener">usaciv</a>
       di Andrej Karpathy (licenza MIT), che ha disegnato così gli Stati Uniti, e lo estende: 20 lenti in più, la vista
-      «Quartieri» con prezzi, affitti e redditi zona per zona, la qualità dell'aria. Dove un dato americano non ha un equivalente italiano aperto, la mappa usa il
+      «Quartieri» con prezzi, affitti e redditi zona per zona, la qualità dell'aria. Dove un dato dell'originale non ha un equivalente italiano aperto, la mappa usa il
       più vicino e lo dice nella sua descrizione; dove non c'è nulla, il dato manca invece di essere inventato.</p>
       <h4>Contribuire</h4>
       <p>La mappa è gratuita e il codice è aperto. Se un numero non torna o manca un dato,
@@ -143,7 +143,7 @@ export function initPedia(data) {
         <p>${esc(s.description)}<br>
         <span class="muted">${esc(s.publisher)} · ${esc(s.license)}${s.vintage ? " · " + esc(s.vintage) : ""} ·
         <a href="${esc(s.homepage)}" target="_blank" rel="noopener">sito</a></span></p>
-        <table>${(s.files || []).map((f) => `<tr><td><code>${esc(f.url)}</code></td><td class="muted" style="white-space:nowrap">${esc((f.retrieved || "").slice(0, 10))}<br>${fileSize(f.bytes)}</td></tr>`).join("")}</table>`).join("")}`,
+        <table>${(s.files || []).map((f) => `<tr><td><code>${esc(f.url)}</code></td><td class="muted" style="white-space:nowrap">${esc((f.retrieved || "").slice(0, 10).split("-").reverse().join("/"))}<br>${fileSize(f.bytes)}</td></tr>`).join("")}</table>`).join("")}`,
   };
   // Names other modules (and old links) use for the pages.
   const ALIAS = { "About this map": "Questa mappa", Yields: "Rese", States: "Regioni", Terrain: "Terreno", Lenses: "Lenti", Resources: "Risorse", Sources: "Fonti" };

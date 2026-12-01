@@ -353,7 +353,7 @@ export async function mount(ctx) {
   el.insertAdjacentHTML("beforeend", sourcesHtml(data, Array.isArray(mil.sources) ? mil.sources : [], [
     esc(txt(mil.caveats, IT.caveats)),
     "La taglia delle installazioni viene dalla superficie del perimetro, mai dal personale: un poligono «grande» può avere poche persone, un comando piccolo molte.",
-    "Militari e spesa per la difesa per regione non sono pubblicati come per gli Stati Uniti: dove mancano, le sezioni non compaiono.",
+    "In Italia il numero dei militari e la spesa per la difesa non sono pubblicati per regione: quelle sezioni non compaiono.",
   ].filter(Boolean)));
 
   // --- map ------------------------------------------------------------------------------------------------------

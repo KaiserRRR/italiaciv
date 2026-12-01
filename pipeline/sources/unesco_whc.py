@@ -1,4 +1,4 @@
-"""UNESCO World Heritage List: the Italian sites (including transnational ones) with their component points."""
+"""Lista del Patrimonio mondiale UNESCO: the Italian sites (including transnational ones) with their component points."""
 
 from __future__ import annotations
 
@@ -22,8 +22,8 @@ def _clean(s: str | None) -> str:
 class UnescoWhc(Source):
     info = SourceInfo(
         id="unesco_whc",
-        title="World Heritage List (syndication XML)",
-        publisher="UNESCO World Heritage Centre",
+        title="Lista del Patrimonio mondiale (elenco in XML)",
+        publisher="Centro del Patrimonio mondiale UNESCO",
         homepage="https://whc.unesco.org/en/list/",
         license="Not stated in the feed (UNESCO WHC terms of use)",
         description="Every World Heritage property with its year of inscription, category and the coordinates of "
@@ -57,4 +57,4 @@ class UnescoWhc(Source):
                           "url": row.findtext("http_url")}
         print(f"    {len(sites)} World Heritage properties in Italy "
               f"({sum(1 for s in sites.values() if s['transnational'])} transnational)")
-        return {"vintage": "UNESCO World Heritage List (WHC syndication feed)", "_files": [FILE], "sites": sites}
+        return {"vintage": "Lista del Patrimonio mondiale UNESCO (flusso dati del WHC)", "_files": [FILE], "sites": sites}

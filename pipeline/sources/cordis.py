@@ -33,7 +33,7 @@ class Cordis(Source):
     info = SourceInfo(
         id="cordis",
         title="CORDIS: Horizon 2020 and Horizon Europe projects and participants",
-        publisher="European Commission, Publications Office (CORDIS)",
+        publisher="Commissione europea, Ufficio delle pubblicazioni (CORDIS)",
         homepage="https://cordis.europa.eu/",
         license="Commission reuse policy (Decision 2011/833/EU): reuse allowed with acknowledgement",
         description="EU contribution to every participant of every Horizon 2020 (2014-2020) and Horizon Europe "
