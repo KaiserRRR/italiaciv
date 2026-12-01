@@ -732,8 +732,9 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
   const walls = [];
   if (typeof document !== "undefined" && ctx.canvas?.isConnected) {
     const c = ctx.canvas.getBoundingClientRect();
-    for (const id of ["lens-area", "minimap-wrap"]) {
-      const el = document.getElementById(id);
+    // the lens area is a box as wide as its dock and as tall as its open legend: only its panels are in the way
+    const area = document.getElementById("lens-area"), mini = document.getElementById("minimap-wrap");
+    for (const el of [...(area && !area.hidden ? area.children : []), mini]) {
       const r = el && !el.hidden ? el.getBoundingClientRect() : null;
       if (r && r.width > 0 && r.height > 0) walls.push({ x: r.left - c.left, y: r.top - c.top, w: r.width, h: r.height });
     }
