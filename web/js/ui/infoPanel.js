@@ -108,6 +108,7 @@ export function growthSpan(o, n = null) {
   const us = Number.isFinite(n?.growth) ? ` (Italia ${p(n.growth)})` : "";
   const tip = `Variazione dei residenti ${period} (ISTAT, 1° gennaio): ${p(o.growth)}${us}`;
   const cls = o.growth >= 0 ? "good" : "bad";
+  if (Math.abs(o.growth) < 0.0005) return ` · <span class="growth" title="${esc(tip)}">≈ 0,0%${yrs ? ` dal ${yrs[0]}` : ""}</span>`;
   return ` · <span class="growth ${cls}" title="${esc(tip)}">${o.growth >= 0 ? "▲" : "▼"} ${Math.abs(o.growth * 100).toFixed(1).replace(".", ",")}%${
     yrs ? ` <span class="since">dal ${yrs[0]}</span>` : ""}</span>`;
 }

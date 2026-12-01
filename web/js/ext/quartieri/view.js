@@ -131,7 +131,7 @@ export function createView({ onClose, onState }) {
   function header() {
     el.name.textContent = st.data.name;
     const n = st.zones.length;
-    el.sub.textContent = `${st.prov ? `${st.prov} · ` : ""}${n} ${n === 1 ? "zona" : "zone"} OMI · ${st.data.vintage}`;
+    el.sub.textContent = `${st.prov ? `${st.prov} · ` : ""}${n} ${n === 1 ? "zona" : "zone"} · ${st.data.vintage}`;
     el.seg.innerHTML = st.misure.map((m) =>
       `<button type="button" data-misura="${m}" aria-pressed="${m === st.misura}">${MISURA[m].short || MISURA[m].label}</button>`).join("");
     el.seg.style.setProperty("--n", st.misure.length);

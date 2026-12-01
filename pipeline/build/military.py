@@ -28,16 +28,16 @@ REQUIRES = ["_world", "_comuni", "istat_confini", "osm_militare", "eurostat_cofo
 PRODUCES = ["military.json"]
 
 COMPONENTS = [
-    {"id": "army", "name": "Esercito Italiano (Army)", "codes": ["esercito", "reggimento", "brigata", "alpini", "bersaglieri",
+    {"id": "army", "name": "Esercito", "codes": ["esercito", "reggimento", "brigata", "alpini", "bersaglieri",
                                                                "artiglieria", "genio", "cavalleria", "military_service=army"]},
-    {"id": "navy", "name": "Marina Militare (Navy, incl. Coast Guard)", "codes": ["marina", "navale", "arsenale", "capitaneria",
+    {"id": "navy", "name": "Marina militare e Guardia costiera", "codes": ["marina", "navale", "arsenale", "capitaneria",
                                                                                  "guardia costiera", "military=naval_base"]},
-    {"id": "air_force", "name": "Aeronautica Militare (Air Force)", "codes": ["aeronautica", "aeroporto", "stormo", "base aerea",
+    {"id": "air_force", "name": "Aeronautica militare", "codes": ["aeronautica", "aeroporto", "stormo", "base aerea",
                                                                             "military=airfield", "aeroway"]},
     {"id": "carabinieri", "name": "Arma dei Carabinieri", "codes": ["carabinieri", "military_service=gendarmerie"]},
-    {"id": "allied", "name": "US and NATO forces", "codes": ["united states", "us army", "us navy", "usaf", "nato", "camp darby",
+    {"id": "allied", "name": "Forze USA e NATO", "codes": ["united states", "us army", "us navy", "usaf", "nato", "camp darby",
                                                               "caserma ederle", "caserma del din"]},
-    {"id": "other", "name": "Other or not stated (incl. Guardia di Finanza, joint ranges)", "codes": []},
+    {"id": "other", "name": "Altro o non indicato", "codes": []},
 ]
 COMPONENT_IDS = [c["id"] for c in COMPONENTS]
 SHORT = {"army": "ei", "navy": "mm", "air_force": "am", "carabinieri": "cc", "allied": "nato", "other": "mil"}

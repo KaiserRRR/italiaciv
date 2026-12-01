@@ -193,7 +193,7 @@ export async function mount(ctx) {
         { key: "within", label: byValue ? "Interne" : "Dentro (rotaia)", value: (z) => zt(z)?.within ?? null, text: (z) => qtxt(zt(z)?.within), title: "Merci che partono e arrivano dentro la zona" },
         { key: "other", label: byValue ? "Con altre zone" : "Altre regioni (rotaia)", short: byValue ? "Con altre zone" : "Altre regioni", value: (z) => zt(z)?.other_zones ?? null, text: (z) => qtxt(zt(z)?.other_zones), bar: { max: Math.max(...zones.map((z) => zt(z)?.other_zones || 0), 1), color: "rgba(47,164,184,.3)" } },
         ...(zones.some((z) => fin(zt(z)?.import) || fin(zt(z)?.export))
-          ? [{ key: "foreign", label: "Import + export", short: "Con l'estero", value: (z) => (zt(z) ? (zt(z).import || 0) + (zt(z).export || 0) : null), text: (z) => (zt(z) ? qtxt((zt(z).import || 0) + (zt(z).export || 0)) : "–"), hideBelow: 380 }]
+          ? [{ key: "foreign", label: "Import + export", short: "Con l'estero", value: (z) => (fin(zt(z)?.import) || fin(zt(z)?.export) ? (zt(z).import || 0) + (zt(z).export || 0) : null), text: (z) => (fin(zt(z)?.import) || fin(zt(z)?.export) ? qtxt((zt(z).import || 0) + (zt(z).export || 0)) : "–"), title: "Merci da e per l'estero su rotaia; il trattino indica un dato non pubblicato", hideBelow: 380 }]
           : zones.some((z) => fin(z.road_kt?.loaded))
           ? [{ key: "road", label: "Su strada", short: "Strada (caricate)", value: (z) => z.road_kt?.loaded ?? null, text: (z) => (fin(z.road_kt?.loaded) ? `${count3(z.road_kt.loaded * 1000)} t` : "–"), title: "Tonnellate caricate su strada nei viaggi nazionali (Eurostat)", hideBelow: 380 }]
           : []),

@@ -272,7 +272,7 @@ export function initLensDock(opts) {
       ${noteHtml(l)}
       <div class="lg-cats" role="group" aria-label="Categorie di ${esc(l.name)}: cliccane una per vedere solo quella">${sw}</div>
       <div class="lg-meta"><span class="src">${sourceLine(l)}</span></div>
-      <div class="lg-hint" aria-live="polite">Clicca una categoria per vedere solo quella</div>`;
+      <div class="lg-hint" aria-live="polite">Scegli una categoria per vedere solo quella</div>`;
     legend.querySelector(".lg-close").onclick = () => opts.onPick(null);
     legend.classList.toggle("expanded", legendExpanded);
     legend.querySelector(".lg-more").onclick = () => {
@@ -299,7 +299,7 @@ export function initLensDock(opts) {
     });
     legend.querySelector(".lg-cats")?.classList.toggle("filtered", !!band);
     if (hint) {
-      hint.textContent = picked >= 0 ? `Solo ${l.categories[picked].name}` : "Clicca una categoria per vedere solo quella";
+      hint.textContent = picked >= 0 ? `Solo ${l.categories[picked].name}` : "Scegli una categoria per vedere solo quella";
       hint.classList.toggle("on", picked >= 0);
     }
   }
@@ -333,7 +333,7 @@ export function initLensDock(opts) {
       <div class="ticks">${ticks}</div>
       ${l.unit ? `<div class="lg-unit">${esc(l.unit)}</div>` : ""}
       <div class="lg-meta">${hib}<span class="src">${l.unit ? esc(l.unit) + " · " : ""}${sourceLine(l)}</span></div>
-      <div class="lg-hint" aria-live="polite">Passa o trascina sulla scala per vedere solo quell'intervallo</div>`;
+      <div class="lg-hint" aria-live="polite">Scorri sulla scala per vedere solo quell'intervallo</div>`;
     legend.querySelector(".lg-close").onclick = () => opts.onPick(null);
     legend.classList.toggle("expanded", legendExpanded);
     legend.querySelector(".lg-more").onclick = () => {
@@ -381,7 +381,7 @@ export function initLensDock(opts) {
     if (!mark || !active) return;
     if (!band) {
       mark.hidden = true;
-      hint.textContent = "Passa o trascina sulla scala per vedere solo quell'intervallo";
+      hint.textContent = "Scorri sulla scala per vedere solo quell'intervallo";
       hint.classList.remove("on");
     } else {
       const a = Math.max(0, band[0]), b = Math.min(1, band[1]);
@@ -390,7 +390,7 @@ export function initLensDock(opts) {
       mark.style.width = Math.max(0.5, (b - a) * 100) + "%";
       const lo = band[0] <= 0 ? "≤ " + formatLensValue(active, lensValueAt(active, b)) : null;
       const hi = band[1] >= 1 ? "≥ " + formatLensValue(active, lensValueAt(active, a)) : null;
-      const txt = band[0] <= 0 && band[1] >= 1 ? "all values"
+      const txt = band[0] <= 0 && band[1] >= 1 ? "tutti i valori"
         : lo || hi || `${formatLensValue(active, lensValueAt(active, a))} – ${formatLensValue(active, lensValueAt(active, b))}`;
       hint.textContent = `Solo ${txt}`;
       hint.classList.add("on");

@@ -284,7 +284,7 @@ function workforce(m) {
   return `
   <section class="cv-sec" id="cv-workforce" data-sec="workforce" aria-labelledby="cv-h-workforce">
     <h3 id="cv-h-workforce">${icon("y-production", "⚙️", { size: 15 })}Lavoro</h3>
-    <p class="cv-lead">I ${int(m.city.employed)} occupati della città, per settore. <span class="cv-lq hi">×N</span> confronta la quota di occupati di un settore con quella italiana.</p>
+    <p class="cv-lead">${/^(8|11(\.|$))/.test(int(m.city.employed)) ? "Gli" : "I"} ${int(m.city.employed)} occupati della città, per settore. <span class="cv-lq hi">×N</span> confronta la quota di occupati di un settore con quella italiana.</p>
     <div class="cv-blds">${cards || `<p class="muted cv-note">Nessun dato sui settori.</p>`}</div>
     <p class="cv-note">${esc(m.nation.gdp_vintage || m.nation.vintage)}: occupati nel luogo di lavoro, per provincia, ripartiti tra i comuni per abitanti (una stima). I distretti della città sono in Distretti.</p>
   </section>`;

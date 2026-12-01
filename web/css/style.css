@@ -495,7 +495,9 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
   #topbar::after { order: 99; right: 0; margin-left: -40px; background: linear-gradient(270deg, #1b2a3a 20%, rgba(27,42,58,0)); }
   #topbar.more-l::before, #topbar.more-r::after { opacity: 1; }
 
-  #lens-area { left: 0; right: 0; bottom: 0; gap: 6px; align-items: stretch; z-index: 13; }
+  #lens-area { left: 0; right: 0; bottom: 0; gap: 6px; align-items: stretch; z-index: 13; max-height: calc(100dvh - var(--topbar-h) - 8px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  #lens-area::-webkit-scrollbar { display: none; }
+  #lens-area > .lens-dock { position: sticky; bottom: 0; flex: none; }
   body.panel-open #lens-area { right: 0; }
   .lens-dock { border-radius: 10px 10px 0 0; border-left: none; border-right: none; border-bottom: none; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
   .lens-quick { flex: 1; }

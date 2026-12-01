@@ -42,7 +42,7 @@ export function mount(ctx) {
   const KEYS = LAND_KEYS.filter((k) => share[k] > 0.0005);
 
   el.insertAdjacentHTML("beforeend", tiles([
-    { label: "Bosco", value: pct(share.forest, 0), sub: "del territorio", color: LAND_COLOR.forest },
+    { label: "Alberi", value: pct(share.forest, 0), sub: "copertura arborea vista dal satellite: boschi, oliveti, frutteti", color: LAND_COLOR.forest },
     { label: "Campi", value: pct(share.crop + share.pasture, 0), sub: share.pasture > 0.0005 ? "coltivi e pascoli" : "terreni coltivati", color: LAND_COLOR.crop },
     { label: "Costruito", value: pct(share.developed, 1), sub: "suolo costruito", color: LAND_COLOR.developed },
   ]));
