@@ -19,13 +19,15 @@ const weight = new Map([...PROVINCIA.map((n) => [n, W_PROVINCIA]), ...REGIONE.ma
 export const CAPOLUOGHI = { REGIONE, PROVINCIA };
 export const placeWeight = (city) => (city.population || 0) * (weight.get(city.name) || 1);
 export const isCapoluogo = (city) => weight.has(city.name);
+export const isCapoluogoRegione = (city) => weight.get(city.name) === W_REGIONE;
 
 const cache = new WeakMap();
 /** The cities in placing order (capoluoghi weighted up), cached per cities array. */
 export function placeOrder(cities) {
   let o = cache.get(cities);
   if (!o) {
-    o = [...cities].sort((a, b) => placeWeight(b) - placeWeight(a));
+    // Regional capitals go first whatever their size: Aosta would otherwise lose its spot to Bergamo's plate.
+    o = [...cities].sort((a, b) => isCapoluogoRegione(b) - isCapoluogoRegione(a) || placeWeight(b) - placeWeight(a));
     cache.set(cities, o);
   }
   return o;

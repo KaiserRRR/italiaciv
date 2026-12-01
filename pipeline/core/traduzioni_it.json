@@ -159,5 +159,8 @@
 "From ESA WorldCover 2021 (the files' own ~300 m overview), sampled on a 400 m lattice inside each Italian hex (about 400 points). Permanent water (80) and no-data pixels are ignored; shares are of the remaining land points, rounded to whole percent, and the urban threshold is applied to the rounded built-up share. Foreign hexes have cover 0 (none).": "Da ESA WorldCover 2021 (la panoramica dei file stessi, ~300 m), campionata su un reticolo di 400 m dentro ogni esagono italiano (circa 400 punti). L'acqua permanente (80) e i pixel senza dati sono ignorati; le quote sono sul resto dei punti di terra, arrotondate a percento intero, e la soglia urbana si applica alla quota di aree edificate arrotondata. Gli esagoni esteri hanno copertura 0 (nessuna).",
 "JRC-PPDB-OPEN v1.0 (ENTSO-E, about 2019); WRI GPPD v1.3": "JRC-PPDB-OPEN v1.0 (ENTSO-E, circa 2019); WRI GPPD v1.3",
 "Agenzia delle Entrate, Osservatorio del Mercato Immobiliare (republished by onData)": "Agenzia delle Entrate, Osservatorio del Mercato Immobiliare (ripubblicato da onData)",
-"Eurostat, from ISTAT data; positions UN/LOCODE (UNECE), MIT AINOP, ISTAT": "Eurostat, su dati ISTAT; posizioni da UN/LOCODE (UNECE), MIT AINOP, ISTAT"
+"Eurostat, from ISTAT data; positions UN/LOCODE (UNECE), MIT AINOP, ISTAT": "Eurostat, su dati ISTAT; posizioni da UN/LOCODE (UNECE), MIT AINOP, ISTAT",
+"Elevation standard deviation ≥ 85 m.": "Deviazione standard della quota di almeno 85 m.",
+"Elevation standard deviation ≥ 260 m, or mean elevation ≥ 2,300 m.": "Deviazione standard della quota di almeno 260 m, oppure quota media di almeno 2.300 m.",
+"Mean elevation ≥ 2,700 m (alpine).": "Quota media di almeno 2.700 m (alta montagna)."
 }

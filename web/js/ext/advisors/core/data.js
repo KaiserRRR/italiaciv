@@ -362,6 +362,13 @@ function groupOf(k) {
 function makeLevel(def) {
   // A number column with no value in any row (e.g. unemployment, which Italy does not publish here) is left out.
   def.fields = def.fields.filter((f) => f.format === "text" || def.rows.some((r) => r.v[f.key] != null));
+  // The comuni's "poverty" rolled up to an area repeats the area's own "low_income" (the same ISTAT indicator): one
+  // column, the area's own value, with the lens of the other. Row values keep both keys.
+  const low = def.fields.find((f) => f.key === "low_income"), pov = def.fields.find((f) => f.key === "poverty");
+  if (low && pov) {
+    low.lens ??= pov.lens;
+    def.fields = def.fields.filter((f) => f !== pov);
+  }
   const fieldByKey = new Map(def.fields.map((f) => [f.key, f]));
   const byKey = new Map(def.rows.map((r) => [r.key, r]));
   return {

@@ -20,12 +20,60 @@ export function renderTopbar(nation) {
   if (typeof ResizeObserver === "function") new ResizeObserver(check).observe(el);
   check();
   watchOverflow(el);
-  watchOverflow(document.getElementById("lens-quick"));
+  fitQuickLenses(document.getElementById("lens-quick"));
+  foldLegends(document.getElementById("lens-area"));
   document.getElementById("turn").innerHTML = `Turno <b>${esc(nation.year ?? "")}</b> · ${esc(nation.vintage || "")}`;
 }
 
-// On phones the yields row and the quick-lens row scroll sideways. Mark which ends have more to show
-// (.more-l / .more-r) so CSS can fade them: without a cue the last value looks cut off.
+const isPhone = () => matchMedia("(max-width: 700px)").matches;
+
+// Phones: the quick-lens row keeps only the buttons that fit whole, the active lens first. The rest stay one tap
+// away in the lens picker, so no button is cut by the row's edge or slides under the next one.
+function fitQuickLenses(row) {
+  if (!row || row.dataset.fitWatch) return;
+  row.dataset.fitWatch = "1";
+  let raf = 0;
+  const fit = () => {
+    raf = 0;
+    const btns = [...row.children];
+    for (const b of btns) b.classList.remove("qk-off");
+    if (!isPhone()) return;
+    const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+    const room = row.clientWidth + 0.5;
+    const width = new Map(btns.map((b) => [b, b.getBoundingClientRect().width]));
+    const order = [...btns.filter((b) => b.classList.contains("active")), ...btns.filter((b) => !b.classList.contains("active"))];
+    let used = 0;
+    order.forEach((b, k) => {
+      const w = width.get(b) + (k ? gap : 0);
+      if (k && used + w > room) b.classList.add("qk-off");
+      else used += w;
+    });
+    row.scrollLeft = 0;
+  };
+  const queue = () => { if (!raf) raf = requestAnimationFrame(fit); };
+  // The row's width comes from the dock (flex-basis 0), never from its buttons, so hiding some cannot loop.
+  if (typeof ResizeObserver === "function") new ResizeObserver(queue).observe(row);
+  if (typeof MutationObserver === "function") new MutationObserver(queue).observe(row, { childList: true });
+  document.fonts?.ready.then(queue);
+  queue();
+}
+
+// Phones: CSS folds a legend to its title line when the map needs the room (it sets --lg-fold). A tap on a folded
+// legend opens it; a tap on its title folds it again.
+function foldLegends(area) {
+  if (!area || area.dataset.foldWatch) return;
+  area.dataset.foldWatch = "1";
+  area.addEventListener("click", (e) => {
+    const lg = e.target.closest(".legend");
+    if (!lg || !isPhone() || e.target.closest("button, a, input, .lg-scale, .lg-cats")) return;
+    if (getComputedStyle(lg).getPropertyValue("--lg-fold").trim() !== "1") return;
+    if (lg.classList.contains("lg-open") && !e.target.closest(".lg-head, .omi-lg-t")) return;
+    lg.classList.toggle("lg-open");
+  });
+}
+
+// On phones the yields row scrolls sideways. Mark which ends have more to show (.more-l / .more-r) so CSS can fade
+// them: without a cue the last value looks cut off.
 function watchOverflow(bar) {
   if (!bar || bar.dataset.overflowWatch) return;
   bar.dataset.overflowWatch = "1";

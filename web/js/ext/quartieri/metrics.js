@@ -17,14 +17,24 @@ export const NO_ESTIMATE = "stima non disponibile, perché in questa zona OpenSt
 export const NO_VALUE = "dato non pubblicato dall'OMI per questa zona";
 
 // Price and rent are the middle of the min-max range of the zone's reference home type; the gross yield needs both.
+// The table row each value comes from: the reference home type (z.t, normal state) when it has a quotation, else
+// the row that stands in for it (see measures). null when no row has one.
+export function sourceRows(z) {
+  const rows = z.rows || [];
+  const ref = rows.find((r) => r[0] === z.t && r[1] === "NORMALE") || null;
+  const pick = (own, i, j) => {
+    if (mid(own)) return ref;
+    const rs = rows.filter((r) => r[i] && r[j]);
+    return rs.find((x) => /^abitazioni civili$/i.test(x[0])) || rs[0] || null;
+  };
+  return { ref, price: pick(z.b, 2, 3), rent: pick(z.r, 4, 5) };
+}
+
 export function measures(z) {
   // The reference home type of a few zones has no quotation (0-0) while another type does: take that one.
-  const other = (i, j) => {
-    const rs = (z.rows || []).filter((r) => r[i] && r[j]);
-    const r = rs.find((x) => /^abitazioni civili$/i.test(x[0])) || rs[0];
-    return r ? (r[i] + r[j]) / 2 : null;
-  };
-  const price = mid(z.b) ?? other(2, 3), rent = mid(z.r) ?? other(4, 5);
+  const src = sourceRows(z);
+  const other = (r, i, j) => (r ? (r[i] + r[j]) / 2 : null);
+  const price = mid(z.b) ?? other(src.price, 2, 3), rent = mid(z.r) ?? other(src.rent, 4, 5);
   const r1 = (v) => Math.round(v * 10) / 10;
   return { prezzo: price ? r10(price) : price, affitto: rent ? r1(rent) : rent, rendimento: price && rent ? r1((rent * 12 * 100) / price) : null, reddito: z.w ? r100(z.w[0]) : null };
 }

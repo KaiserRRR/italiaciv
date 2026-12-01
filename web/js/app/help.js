@@ -1,5 +1,6 @@
 // Controls cheat-sheet: keyboard and mouse on computers, gestures on touch screens.
 import { icon } from "../ui/icon.js";
+import { sostieniAttivo, linkSostieni } from "../ext/custodi/sostieni.js";
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
 const MOD = isMac ? "⌘" : "Ctrl";
@@ -70,7 +71,8 @@ export function initHelp() {
       Il link nella barra degli indirizzi riapre sempre questa vista.
       Un progetto di <a href="https://www.linkedin.com/in/robertoruggeri/" target="_blank" rel="noopener">Roberto Ruggeri</a>. Nasce da <a href="https://karpathy.ai/usaciv/" target="_blank" rel="noopener">usaciv</a> di Andrej Karpathy (licenza MIT) e lo estende.
       Il codice è aperto: <a href="https://github.com/KaiserRRR/italiaciv/issues/new" target="_blank" rel="noopener">segnala un errore</a> o
-      <a href="https://github.com/KaiserRRR/italiaciv" target="_blank" rel="noopener">contribuisci su GitHub</a>.</p>`;
+      <a href="https://github.com/KaiserRRR/italiaciv" target="_blank" rel="noopener">contribuisci su GitHub</a>.${
+        sostieniAttivo() ? ` Se ti è utile, puoi anche ${linkSostieni("sostenere il progetto", "aiuto")}.` : ""}</p>`;
   };
   render();
 
@@ -85,8 +87,11 @@ export function initHelp() {
   });
   modal.addEventListener("keydown", (e) => {
     if (e.key !== "Tab") return;
-    e.preventDefault(); // the only focusable control is the close button
-    card.querySelector("[data-close]").focus();
+    const f = [...card.querySelectorAll("button, a[href]")].filter((x) => x.offsetParent);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
 
   return {

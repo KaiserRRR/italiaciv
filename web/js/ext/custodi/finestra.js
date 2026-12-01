@@ -1,4 +1,5 @@
 import { esc } from "../../format.js";
+import { sostieniAttivo, linkSostieni, importiTesto } from "./sostieni.js";
 
 export const SCUDO = (cls = "") => `<svg class="${cls}" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 1.3 2.6 3.3v4c0 3.3 2.2 5.9 5.4 7.3 3.2-1.4 5.4-4 5.4-7.3v-4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
 
@@ -82,6 +83,7 @@ export function createFinestra({ comuni, dati, invia, onOpen, onClose }) {
           <h3 id="cu-elenco-t">Comuni con un custode</h3>
           <div class="cu-elenco"></div>
         </section>
+        ${sostieniAttivo() ? `<p class="cu-sostieni-riga">Vuoi sostenere il progetto? ${linkSostieni("Fai una donazione", "custodi")}</p>` : ""}
       </div>
     </div>`;
   document.body.appendChild(overlay);
@@ -333,7 +335,12 @@ export function createFinestra({ comuni, dati, invia, onOpen, onClose }) {
     f.form.removeAttribute("aria-busy");
     if (esito.ok) {
       inviato = true;
-      slot.innerHTML = `<p class="cu-done" role="status" tabindex="-1">${esc(GRAZIE)}</p>`;
+      slot.innerHTML = `<p class="cu-done" role="status" tabindex="-1">${esc(GRAZIE)}</p>${sostieniAttivo() ? `
+        <div class="cu-sostieni">
+          <p>La mappa è gratuita e la tengo aggiornata nel tempo libero. Se ti è utile, puoi sostenerla.</p>
+          <p class="cu-hint">${esc(importiTesto())}</p>
+          ${linkSostieni("Sostieni il progetto", "grazie", "btn cu-sostieni-btn")}
+        </div>` : ""}`;
       f = null;
       slot.querySelector(".cu-done").focus();
       return;

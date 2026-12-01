@@ -14,9 +14,12 @@ const ROMAN = /^(ii|iii|iv|vii|viii|ix|xi|xii|xiii|xiv|xv|xvi|xvii|xviii|xix|xx|
 const ACCENTED = { universita: "università", liberta: "libertà", citta: "città", sanita: "sanità", unita: "unità", trinita: "trinità", carita: "carità", maesta: "maestà" };
 // OMI descriptions come in capitals with office shorthand: "P.ZZA PLEBISCITO", "QUART. MURAT", "CARLO EMANUELE II",
 // "NERVI TU.A" (a micro-zone code), "PIANURA E39" (the zone code again).
+// "DELIMIT:", "DELIM:" and "DELIMITAZIONE:" ("bounded by") lead a list of streets; "EMANUELE 8DA PIAZZA" is a "("
+// typed on the 8 key (shift missed) before "da", "tra", "fino".
 export const title = (s) => (s || "").replace(/\bC\.\s*Storico\b/gi, "Centro Storico").toLowerCase().replace(/`/g, "'")
+  .replace(/(\p{L}) ?8(?=(?:da|dal|dalla|dai|dalle|tra|fino)\s)/gu, "$1 (")
   .replace(/\bp\.\s*zza\b/g, "piazza").replace(/\bquart\.\s*/g, "quartiere ").replace(/\bquartire\b/g, "quartiere")
-  .replace(/\bv\.\s*le\b/g, "viale").replace(/\bdelim\s*:\s*/g, "")
+  .replace(/\bv\.\s*le\b/g, "viale").replace(/\bdelim(?:it(?:azione)?)?\s*:\s*/g, "")
   .replace(/\s+[a-z]{1,3}\.[a-z]\.?(?=$|\s*[,;)\-])/g, "").replace(/\s+[a-z]\d{1,2}(?=$|\s*[,;)\-])/g, "")
   .replace(/([aeiou])'(?=$|[\s,;:)\-])/g, (m, v) => "àèìòù"["aeiou".indexOf(v)])
   .replace(/\b(universita|liberta|citta|sanita|unita|trinita|carita|maesta)\b/g, (w) => ACCENTED[w])
@@ -50,9 +53,18 @@ export function distinctShortNames(zones) {
   const first = zones.map((z) => shortName(z.d));
   const count = new Map();
   for (const n of first) count.set(n, (count.get(n) || 0) + 1);
-  const taken = new Set(first.filter((n) => count.get(n) === 1));
+  // A description that only lists its bounding streets ("Delimitazione: …") names no place of its own: when it
+  // shares its first street with a single zone that does, that zone keeps the name.
+  const bounded = (z) => /^\s*delim/i.test(z.d || "");
+  const keep = new Set();
+  for (const [n, k] of count) {
+    if (k < 2) continue;
+    const own = zones.map((z, i) => i).filter((i) => first[i] === n && !bounded(zones[i]));
+    if (own.length === 1) keep.add(own[0]);
+  }
+  const taken = new Set(first.filter((n, i) => count.get(n) === 1 || keep.has(i)));
   return zones.map((z, i) => {
-    if (count.get(first[i]) === 1) return first[i];
+    if (count.get(first[i]) === 1 || keep.has(i)) return first[i];
     for (const part of nameParts(z.d)) {
       if (clip(part) === first[i] || ROAD.test(part) || /^tra\s/i.test(part)) continue;
       const c = clip(GENERIC.test(part) || /^centro storico$/i.test(part) ? `${first[i]} (${part.toLowerCase()})` : part);

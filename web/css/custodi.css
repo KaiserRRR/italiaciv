@@ -74,6 +74,12 @@ textarea.cu-input { min-height: 88px; resize: vertical; line-height: 1.45; }
 .cu-alert { padding: 8px 10px; border-radius: 4px; border: 1px solid rgba(240,138,106,.6); background: rgba(240,138,106,.1); color: #f08a6a; font-size: 14px; }
 .cu-done { padding: 12px 14px; border-radius: 4px; border: 1px solid var(--line); background: rgba(201,164,92,.1); color: var(--gold-bright); font-size: 15px; }
 
+.cu-sostieni { margin-top: 12px; padding: 12px 14px; border-radius: 4px; border: 1px solid var(--line); background: rgba(0,0,0,.2); display: grid; gap: 8px; }
+.cu-sostieni p { margin: 0; }
+.cu-sostieni-btn.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 18px; font-size: 16px; justify-self: start; text-decoration: none; color: var(--gold-bright); }
+.cu-sostieni-riga { margin: 18px 0 0 !important; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-dim); }
+.cu-sostieni-riga a { display: inline-flex; align-items: center; min-height: 40px; }
+
 .cu-section { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); }
 .cu-section h3 { margin: 0 0 8px; font: normal 13px var(--serif); letter-spacing: .18em; text-transform: uppercase; color: var(--gold); }
 .cu-comuni { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -86,5 +92,5 @@ textarea.cu-input { min-height: 88px; resize: vertical; line-height: 1.45; }
   .cu-modal { padding: 16px; align-items: start; }
   .cu-head h2 { font-size: 19px; }
   .cu-body { padding: 12px 16px 18px; }
-  .cu-submit.btn { justify-self: stretch; }
+  .cu-submit.btn, .cu-sostieni-btn.btn { justify-self: stretch; }
 }

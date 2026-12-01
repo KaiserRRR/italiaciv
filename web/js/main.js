@@ -619,9 +619,13 @@ async function main() {
     return w.raw.states.findIndex((st, i) => (states?.[i]?.name || st.name || "").toLowerCase() === name);
   }
   let stateHashRef = null; // {idx, raw}: the form of the #state value the current selection came from
+  // The link may carry keys that only an extension knows (view=city, comune=…). A write before the extensions have
+  // registered them would drop those keys from the address, and the extension would then find nothing to restore,
+  // so writes wait for the extensions (or a few seconds, should one of them never finish installing).
+  let extReady = false;
   const url = createHashState({
     // A flight is not "busy": read() reports its destination. Pans and wheel zooms are, until they settle.
-    busy: () => cam.moving && !cam.flight && !held.size,
+    busy: () => !extReady || (cam.moving && !cam.flight && !held.size),
     read() {
       const sel = state.selectedCity ? { city: state.selectedCity.id }
         : state.selectedState != null ? {
@@ -1283,7 +1287,10 @@ async function main() {
   requestAnimationFrame(() => setTimeout(kickEager, 0));
   setTimeout(kickEager, 400);
   // Extensions load after the first frame is on its way; a missing extension folder is fine.
-  installExtensions(app);
+  const ready = () => { extReady = true; };
+  setTimeout(ready, 8000);
+  // registered keys apply their value in a microtask (app.hash.register), so let those run before the first write
+  installExtensions(app).then(() => setTimeout(ready, 0), ready);
 }
 
 main().catch((err) => {

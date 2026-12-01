@@ -3,6 +3,7 @@ import { resolveTables } from "../terrain.js";
 import { esc, resourceUnit } from "../format.js";
 import { parseHex, luminance } from "../color.js";
 import { icon, glyph } from "./icon.js";
+import { sostieniAttivo, linkSostieni } from "../ext/custodi/sostieni.js";
 
 const COVER_ICON = { forest_deciduous: "l-forest", forest_evergreen: "l-forest", forest_mixed: "l-forest", cropland: "l-farmland", pasture: "l-farmland", urban: "l-developed" };
 // Glyph colour that reads on a resource medallion (dark on light faces such as nuclear yellow or silver).
@@ -48,6 +49,7 @@ export function initPedia(data) {
       <p>La mappa è gratuita e il codice è aperto. Se un numero non torna o manca un dato,
       <a href="https://github.com/KaiserRRR/italiaciv/issues/new" target="_blank" rel="noopener">segnala un errore</a>; per aggiungere una fonte o
       una lente, il codice e le istruzioni sono <a href="https://github.com/KaiserRRR/italiaciv" target="_blank" rel="noopener">su GitHub</a>.</p>
+      ${sostieniAttivo() ? `<p>Aggiorno la mappa nel tempo libero: se ti è utile, puoi ${linkSostieni("sostenere il progetto", "almanacco")}.</p>` : ""}
       <h4>Comandi</h4>
       <p>Trascina o frecce / WASD per spostarti · rotella, +/– o doppio clic per lo zoom · clic su una città o su una
       regione per selezionarla (un secondo clic sulla città apre la vista città) · / o Ctrl K per cercare · L per scorrere le lenti · ? per tutti i comandi · Esc per chiudere.</p>
@@ -57,7 +59,7 @@ export function initPedia(data) {
       ${h2("y-production", "⚙️", "Rese")}
       <p>Le rese del gioco sono misure vere. Cibo, produzione, scienza e cultura contano gli <i>occupati</i> in alcuni
       settori, dove lavorano; l'<b>oro è il PIL</b>. In Italia questi numeri esistono ufficialmente per provincia
-      (conti regionali Eurostat, ${esc(data.nation.gdp_vintage || "")}): ogni comune riceve la quota della sua provincia
+      (${esc(data.nation.gdp_vintage || "conti regionali Eurostat")}): ogni comune riceve la quota della sua provincia
       in proporzione ai residenti, e una città somma i suoi comuni. Sono quindi stime sotto la provincia.</p>
       <table>${data.nation.yields.map((y) => `<tr><td class="ic" style="color:${esc(y.color)}">${glyph(y, 26)}</td><td><b style="color:${esc(y.color)}">${esc(y.label)}</b><br>${esc(y.description)}</td></tr>`).join("")}</table>
       <h4>Indicatori di città e regioni</h4>
@@ -107,7 +109,7 @@ export function initPedia(data) {
       <p>Il colore di base di ogni esagono è il gruppo di copertura prevalente (ESA WorldCover 2021, circa 400 punti per
       esagono). I simboli piccoli mostrano il resto: gli alberi crescono con la quota di bosco, campi, canne, arbusti e
       ciuffi d'erba segnano coltivi, zone umide, macchia e prati.</p>
-      <table>${t.cover.filter((x) => x.id > 0 && !/^Not used/.test(x.rule || "")).map(row).join("")}</table>
+      <table>${t.cover.filter((x) => x.id > 0 && !/^(Not used|Non usato)/.test(x.rule || "")).map(row).join("")}</table>
       <h4>Rilievo</h4>
       <table>${t.relief.map(row).join("")}</table>
       <h4>${icon("r-hydro", "💧", { size: 16 })} Acque</h4>

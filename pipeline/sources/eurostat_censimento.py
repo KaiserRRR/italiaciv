@@ -39,7 +39,7 @@ class EurostatCensimento(Source):
         id="eurostat_censimento",
         title="Census 2021 (Census Hub): occupations, country of birth, housing tenure",
         publisher="Eurostat, from ISTAT's permanent census",
-        homepage="https://ec.europa.eu/eurostat/web/population-and-housing-census",
+        homepage="https://ec.europa.eu/eurostat/web/population-demography/population-housing-censuses",
         license="Eurostat: free re-use with acknowledgement of the source",
         description="Italy's 2021 census as published by Eurostat: employed persons by occupation (ISCO-08 major "
         "groups) by region, residents by country of birth (Italy or abroad) by province, and private households by "

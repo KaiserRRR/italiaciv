@@ -498,9 +498,9 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
   }
   .yields::-webkit-scrollbar { display: none; }
   /* ui/topbar.js sets .more-l / .more-r when the row has more to show past that end. */
-  .yields.more-r, .lens-quick.more-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
-  .yields.more-l, .lens-quick.more-l { -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(270deg, #000 calc(100% - 28px), transparent); }
-  .yields.more-l.more-r, .lens-quick.more-l.more-r {
+  .yields.more-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+  .yields.more-l { -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(270deg, #000 calc(100% - 28px), transparent); }
+  .yields.more-l.more-r {
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
     mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
   }
@@ -518,8 +518,9 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
   #lens-area > .lens-dock { position: sticky; bottom: 0; flex: none; }
   body.panel-open #lens-area { right: 0; }
   .lens-dock { border-radius: 10px 10px 0 0; border-left: none; border-right: none; border-bottom: none; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
-  .lens-quick { flex: 1; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
-  .lens-quick .lens-btn { scroll-snap-align: start; }
+  .lens-quick { flex: 1; }
+  /* ui/topbar.js hides the quick lenses that do not fit whole; they stay in the lens picker. */
+  .lens-quick .lens-btn.qk-off { display: none; }
   .lens-dock .lens-btn { min-width: 40px; min-height: 40px; justify-content: center; }
   .res-toggle { margin-right: 0; }
   /* A long active lens name gives way first; the legend above spells it out in full. */
@@ -529,6 +530,34 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
   .ml-row { min-height: 42px; }
   .legend { width: auto; margin: 0 8px; }
   .legend .desc { display: none; }
+  /* With the layers menu open every legend folds to its title line, and so do the layer legends whenever another
+     legend shares the screen: the menu and a band of map stay in sight. A tap opens one (ui/topbar.js). */
+  #lens-area:has(> .omi-legend:not([hidden])) { max-height: calc(100dvh * 2 / 3 - var(--topbar-h)); }
+  #lens-area:has(> .map-layers-pop:not([hidden])) { max-height: calc(100dvh - var(--topbar-h) - 150px); }
+  :is(#lens-area:has(> .map-layers-pop:not([hidden])) > .legend,
+    #lens-area:has(> #legend:not([hidden]):not(.behind)) > .omi-legend,
+    #lens-area:has(> .omi-legend:not([hidden]) ~ .omi-legend:not([hidden])) > .omi-legend) { --lg-fold: 1; cursor: pointer; }
+  :is(#lens-area:has(> .map-layers-pop:not([hidden])) > .legend,
+    #lens-area:has(> #legend:not([hidden]):not(.behind)) > .omi-legend,
+    #lens-area:has(> .omi-legend:not([hidden]) ~ .omi-legend:not([hidden])) > .omi-legend):not(.lg-open) {
+    display: flex; flex-direction: column; justify-content: center; min-height: 40px; padding-top: 3px; padding-bottom: 3px;
+  }
+  :is(#lens-area:has(> .map-layers-pop:not([hidden])) > .legend,
+    #lens-area:has(> #legend:not([hidden]):not(.behind)) > .omi-legend,
+    #lens-area:has(> .omi-legend:not([hidden]) ~ .omi-legend:not([hidden])) > .omi-legend):not(.lg-open) > :not(.lg-head, .omi-lg-t) { display: none; }
+  :is(#lens-area:has(> .map-layers-pop:not([hidden])) > .legend,
+    #lens-area:has(> #legend:not([hidden]):not(.behind)) > .omi-legend,
+    #lens-area:has(> .omi-legend:not([hidden]) ~ .omi-legend:not([hidden])) > .omi-legend):not(.lg-open) .lg-head { margin-bottom: 0; }
+  :is(#lens-area:has(> .map-layers-pop:not([hidden])) > .legend,
+    #lens-area:has(> #legend:not([hidden]):not(.behind)) > .omi-legend,
+    #lens-area:has(> .omi-legend:not([hidden]) ~ .omi-legend:not([hidden])) > .omi-legend) :is(.lg-head .title, .omi-lg-t b)::after {
+    content: " ▾"; font-size: 11px; color: var(--gold);
+  }
+  :is(#lens-area:has(> .map-layers-pop:not([hidden])) > .legend,
+    #lens-area:has(> #legend:not([hidden]):not(.behind)) > .omi-legend,
+    #lens-area:has(> .omi-legend:not([hidden]) ~ .omi-legend:not([hidden])) > .omi-legend).lg-open :is(.lg-head .title, .omi-lg-t b)::after { content: " ▴"; }
+  .omi-legend .omi-lg-t { margin-bottom: 0; }
+  .omi-legend .omi-lg-t + * { margin-top: 6px; }
   .lens-picker { width: auto; margin: 0 8px; max-height: 60vh; }
   .lp-body { grid-template-columns: 1fr; }
 

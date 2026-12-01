@@ -14,9 +14,9 @@
 // De-cluttering: the selected and hovered cities go first, then cities by population, down to a population floor
 // that falls with zoom and a count budget that scales with the screen area. Only the biggest few cities in view
 // (plus the selected and hovered ones) get the yield tier. Plates keep a margin from each other, so they never sit
-// edge to edge. A city with no free spot may move one neighbour's plate to another spot; when it is still dropped,
-// smaller cities within one and a half plate widths of it are dropped too, so a small town never reads as the
-// place that matters there. state.bannerFocus fades every other banner (see drawBanners).
+// edge to edge. A city with no free spot may move the one or two plates in its way (a capoluogo also the plate in
+// theirs); when it is still dropped, smaller places around it are left out too (see SHADOW), so a small town never
+// reads as the place that matters there. state.bannerFocus fades every other banner (see drawBanners).
 //
 // Each banner is painted once into an offscreen sprite (per city, layout, selection and device scale) and then
 // blitted, so panning costs one drawImage per banner.
@@ -26,7 +26,7 @@ import { compact, popShort } from "../ext/cityView/fmt.js"; // format.js plus a 
 import { isCapital } from "../world.js";
 import { cityIsDot } from "./art/city.js";
 import { popScale } from "./popScale.js";
-import { isCapoluogo, placeOrder, placeWeight } from "./capoluoghi.js";
+import { isCapoluogo, isCapoluogoRegione, placeOrder, placeWeight } from "./capoluoghi.js";
 
 const SERIF = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
 const SANS = "-apple-system, system-ui, sans-serif";
@@ -55,12 +55,17 @@ const TIER_AREA = 250000; // ...and one per this many square px of screen, so a 
 const GAP_X = 5, GAP_Y = 4; // collision margin on each side, so placed plates stay 10px / 8px apart
 const EDGE = 8; // plates of on-screen cities stay this far inside the screen edges
 const FOCUS_FADE = 0.35; // alpha of the other banners while state.bannerFocus is set
-// Plate spots in order of preference, [side, below]: above the city (centred, slid left, slid right), then under it.
-const SPOTS = [[0, false], [-1, false], [1, false], [0, true], [-1, true], [1, true]];
-// A dropped city hides the cities within 1.5 plate widths that weigh under 1/SHADOW of it, capoluoghi only under
-// 1/SHADOW_CAPOLUOGO: a lower bar for them would empty whole regions (in the Po valley one dropped capoluogo would
-// take the next five with it).
-const SHADOW = 2, SHADOW_CAPOLUOGO = 4;
+// Plate spots in order of preference, [side, below, beside]: above the city (centred, slid left, slid right), under
+// it, then level with it on its right or left.
+const SPOTS = [[0, false], [-1, false], [1, false], [0, true], [-1, true], [1, true], [0, false, 1], [0, false, -1]];
+// A city dropped for want of room shades the ground within 1.5 widths of its plate: a town there is left out when the
+// dropped city weighs at least SHADOW times as much, a provincial capoluogo when the dropped one is a more populous
+// capoluogo. Regional capoluoghi always stay, and a city left out in the shade casts no shade itself (else one dropped
+// capoluogo in the Po valley would take the next five with it).
+const SHADOW = 2;
+// Close in, hundreds of towns can find no spot: only the biggest this many (per frame) try moving a neighbour's plate,
+// so the frame cost stays flat. Capoluoghi always try.
+const TOWN_REPAIRS = 30;
 
 // Frame metals: [top, middle, bottom]
 const BRONZE = ["#ecd08a", "#a8833f", "#4f3a1b"];
@@ -330,7 +335,7 @@ function paintTab(ctx, ox, oy, W, badge) {
 /**
  * Paint one banner with its upper-left plate corner at (ox, oy). W = plate width, H = total height (both tiers).
  */
-function paintBanner(ctx, ox, oy, W, m, L, col, { selected, showYields, ptr = null, badge = null, below = false }) {
+function paintBanner(ctx, ox, oy, W, m, L, col, { selected, showYields, ptr = null, badge = null, below = false, beside = 0 }) {
   const NH = L.h;
   if (badge) paintTab(ctx, ox, oy, W, badge); // first: the plate covers its foot
   const metal = selected ? GOLD : BRONZE;
@@ -365,7 +370,12 @@ function paintBanner(ctx, ox, oy, W, m, L, col, { selected, showYields, ptr = nu
   // pointer down to the city
   const pcx = ox + (ptr == null ? W / 2 : ptr);
   ctx.beginPath();
-  if (below) { // the plate hangs under the city: the pointer goes up from its top rim
+  if (beside) { // the plate stands level with the city: the pointer goes sideways from its near end
+    const cy = oy + NH / 2, ex = beside > 0 ? ox + 1 : ox + W - 1;
+    ctx.moveTo(ex, cy - 4.5);
+    ctx.lineTo(ex, cy + 4.5);
+    ctx.lineTo(beside > 0 ? ox - POINTER : ox + W + POINTER, cy);
+  } else if (below) { // the plate hangs under the city: the pointer goes up from its top rim
     ctx.moveTo(pcx - 4.5, oy + 1);
     ctx.lineTo(pcx + 4.5, oy + 1);
     ctx.lineTo(pcx, oy - POINTER);
@@ -375,7 +385,7 @@ function paintBanner(ctx, ox, oy, W, m, L, col, { selected, showYields, ptr = nu
     ctx.lineTo(pcx, bottom + POINTER);
   }
   ctx.closePath();
-  ctx.fillStyle = below ? vGrad(ctx, oy - POINTER, oy + 1, [metal[0], metal[1]]) : vGrad(ctx, bottom - 1, bottom + POINTER, [metal[1], metal[2]]);
+  ctx.fillStyle = beside ? metal[1] : below ? vGrad(ctx, oy - POINTER, oy + 1, [metal[0], metal[1]]) : vGrad(ctx, bottom - 1, bottom + POINTER, [metal[1], metal[2]]);
   ctx.fill();
   ctx.lineWidth = 0.8;
   ctx.strokeStyle = INK;
@@ -581,7 +591,8 @@ function popFloor(Rpx) {
 }
 
 /**
- * Draw the banners and return the hit list: [{x, y, w, h, city, specialty}] in screen css px.
+ * Draw the banners and return the hit list: [{x, y, w, h, city, specialty}] in screen css px; its `dropped` property
+ * lists the on-screen cities left out for want of room (not those left in their shade).
  * `nation` (nation.json) is optional; it falls back to state.nation. Without it there is no specialty icon.
  *
  * State read: selectedCity (placed first whatever its size, gold frame, tiered when zoomed in), hoverCell (that
@@ -618,13 +629,22 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
   const badges = state.cityBadges || null; // Map id → {label, color}: the city-type tab on tiered banners
   const hit = (r, p) => r.x < p.x + p.w && p.x < r.x + r.w && r.y < p.y + p.h && p.y < r.y + r.h;
   const blocked = (r, skip = null) => placed.some((e) => e !== skip && hit(r, e.rect));
-  const rejected = []; // on-screen cities dropped for want of room: {sx, sy, reach, wt}
-  let shown = 0, tiers = 0;
+  const rejected = []; // on-screen cities dropped for want of room: {sx, sy, reach, wt, pop, cap}
+  const dropped = [];
+  let shown = 0, tiers = 0, townRepairs = TOWN_REPAIRS;
 
   // Where the plate of entry e stands at `spot` ([side, below]): side -1 / +1 slides it beside the city, below hangs
   // it under the city (the last resort). Sets e.x, e.y, e.ptr, e.rect when `apply`, and returns the collision rect.
-  const layout = (e, [side, below], apply = true) => {
+  const layout = (e, [side, below, beside = 0], apply = true) => {
     const { sx, sy, width, height, tab } = e;
+    if (beside) { // level with the city, to its right (+1) or left (-1), the pointer aimed sideways at it
+      const gap = Math.round(Math.max(8, Rpx * 0.6)) + POINTER;
+      const x = Math.round(beside > 0 ? sx + gap : sx - gap - width), y = Math.round(sy - height / 2);
+      const rect = { x: x - POINTER - GAP_X, y: y - GAP_Y, w: width + 2 * (POINTER + GAP_X), h: height + 2 * GAP_Y };
+      if (x < bx0 + EDGE || x + width > bx1 - EDGE) rect.off = true; // no sliding here: it would leave the city
+      if (apply) Object.assign(e, { x, y, ptr: null, rect, below: false, beside });
+      return rect;
+    }
     let x = Math.round(sx - width / 2 + side * (width / 2 - 12));
     // A city near the screen edge keeps its whole plate on screen; the pointer still aims at the city.
     let ptr = side ? Math.round(sx - x) : null;
@@ -644,7 +664,7 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
       y = Math.round(sy - Math.max(10, Rpx * (cityIsDot(e.city, Rpx) ? 0.55 : 0.75)) - height);
       rect = { x: x - GAP_X, y: y - GAP_Y - tab, w: width + 2 * GAP_X, h: height + POINTER + 2 * GAP_Y + tab };
     }
-    if (apply) Object.assign(e, { x, y, ptr, rect, below });
+    if (apply) Object.assign(e, { x, y, ptr, rect, below, beside: 0 });
     return rect;
   };
   const size = (e, tiered) => {
@@ -654,20 +674,49 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
     e.tab = tiered && e.badge0 ? TAB_H : 0;
   };
   const spotsOf = (e) => (e.tiered || e.tab ? SPOTS.slice(0, 3) : SPOTS);
-  // No spot is free: move the one plate in the way of a spot to another spot of its own, if one is free.
-  const repair = (e) => {
+  // The placed plates (not in `skip`) that rect r touches, counting no further than max + 1.
+  const inWayOf = (r, skip, max) => {
+    const out = [];
+    for (const q of placed) if (hit(r, q.rect) && !skip?.has(q) && out.push(q) > max) break;
+    return out;
+  };
+  // New spots for the plates `movers`, clear of the rects `avoid` and of every plate not in `moving` (those are
+  // leaving their spots); with depth > 0 a single plate in the way may move on in turn. [[entry, spot, rect]…] or null.
+  const relocate = (movers, avoid, moving, depth) => {
+    const moves = [];
+    for (const p of movers) {
+      if (p.pinned) return null;
+      let found = null;
+      for (const s of spotsOf(p)) {
+        const r = layout(p, s, false);
+        if (r.off || avoid.some((a) => hit(r, a))) continue;
+        const inWay = inWayOf(r, moving, 1);
+        if (!inWay.length) found = [[p, s, r]];
+        else if (depth > 0 && inWay.length === 1) {
+          const more = relocate(inWay, [...avoid, r], new Set([...moving, ...inWay]), depth - 1);
+          if (more) found = [[p, s, r], ...more];
+        }
+        if (found) break;
+      }
+      if (!found) return null;
+      moves.push(...found);
+      avoid = [...avoid, ...found.map((f) => f[2])];
+    }
+    return moves;
+  };
+  // No spot is free: move the one or two plates in the way of a spot elsewhere (for a capoluogo, a plate in their way
+  // may move too), so the bigger city gets in.
+  const repair = (e, depth) => {
     for (const spot of spotsOf(e)) {
       const r = layout(e, spot, false);
-      let blocker = null, n = 0;
-      for (const p of placed) if (hit(r, p.rect) && ++n === 1) blocker = p;
-      if (n !== 1 || blocker.pinned) continue;
-      for (const s2 of spotsOf(blocker)) {
-        const r2 = layout(blocker, s2, false);
-        if (hit(r2, r) || blocked(r2, blocker)) continue;
-        layout(blocker, s2);
-        layout(e, spot);
-        return true;
-      }
+      if (r.off) continue;
+      const inWay = inWayOf(r, null, 2);
+      if (inWay.length > 2) continue;
+      const moves = relocate(inWay, [r], new Set(inWay), depth);
+      if (!moves) continue;
+      for (const [p, s] of moves) layout(p, s);
+      layout(e, spot);
+      return true;
     }
     return false;
   };
@@ -682,11 +731,10 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
     if (city.cell == null) continue;
     const [sx, sy] = cam.toScreen(grid.cx(city.cell), grid.cy(city.cell));
     if (sx < -200 || sy < -80 || sx > cam.w + 200 || sy > cam.h + 100) continue;
-    // A heavier city nearby found no room: leave its neighbourhood empty rather than label a smaller place there.
-    const wt = placeWeight(city);
-    const shadow = isCapoluogo(city) ? SHADOW_CAPOLUOGO : SHADOW;
-    const near = (r) => r.wt >= wt * shadow && Math.hypot(sx - r.sx, sy - r.sy) < r.reach;
-    if (!pinned && rejected.some(near)) continue;
+    // A bigger city nearby found no room: leave its neighbourhood empty rather than label a smaller place there.
+    const wt = placeWeight(city), pop = city.population || 0, cap = isCapoluogo(city);
+    const shades = (r) => Math.hypot(sx - r.sx, sy - r.sy) < r.reach && (cap ? r.cap && r.pop > pop : r.wt >= wt * SHADOW);
+    if (!pinned && !isCapoluogoRegione(city) && rejected.some(shades)) continue;
 
     const focused = focus == null || inFocus(focus, city, sel);
     const m = measure(ctx, city, yields, nation, L);
@@ -697,10 +745,16 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
     if (e.tiered && blocked(layout(e, SPOTS[0], false))) size(e, false); // no room for the yield row: one-line plate
     // Dense regions (the Po valley, Puglia): a neighbour's plate is in the way, so try beside and under the city,
     // then make room by moving a neighbour's plate, before giving up.
-    const spot = spotsOf(e).find((s) => !blocked(layout(e, s, false)));
+    const spot = spotsOf(e).find((s) => {
+      const r = layout(e, s, false);
+      return !r.off && !blocked(r);
+    });
     if (spot) layout(e, spot);
-    else if (pinned || !repair(e)) {
-      if (sx > 0 && sx < cam.w && sy > 0 && sy < cam.h) rejected.push({ sx, sy, reach: e.width * 1.5, wt });
+    else if (pinned || !(cap ? repair(e, 1) : townRepairs-- > 0 && repair(e, 0))) {
+      if (sx > 0 && sx < cam.w && sy > 0 && sy < cam.h) {
+        rejected.push({ sx, sy, reach: e.width * 1.5, wt, pop, cap });
+        dropped.push(city);
+      }
       continue;
     }
     placed.push(e);
@@ -712,14 +766,14 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
   }
 
   for (const e of placed) {
-    const { city, focused, m, tiered, width, height, x, y, ptr, below, tab } = e;
+    const { city, focused, m, tiered, width, height, x, y, ptr, below, beside, tab } = e;
     const col = w.stateColor[w.raw.owner[city.cell]] || [190, 190, 190];
     const selected = sel === city;
     const dimmed = !selected && w.dim && w.dim[city.cell];
     const alpha = Math.min(focused || city === hov ? 1 : FOCUS_FADE, dimmed ? 0.5 : 1);
     const badge = tab ? e.badge0 : null;
-    const flags = { selected, showYields: tiered, ptr, badge, below };
-    const key = `${city.id}|${L.name}|${tiered ? 1 : 0}|${selected ? 1 : 0}|${scale}|${col.join(",")}|${width}|${ptr ?? ""}|${below ? 1 : 0}|${badge ? `${badge.label}|${badge.color}` : ""}`;
+    const flags = { selected, showYields: tiered, ptr, badge, below, beside };
+    const key = `${city.id}|${L.name}|${tiered ? 1 : 0}|${selected ? 1 : 0}|${scale}|${col.join(",")}|${width}|${ptr ?? ""}|${below ? 1 : 0}|${beside}|${badge ? `${badge.label}|${badge.color}` : ""}`;
     const sp = bannerSprite(key, m, L, col, width, height, scale, flags);
     if (alpha < 1) ctx.globalAlpha = alpha;
     if (sp) {
@@ -738,5 +792,6 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
 
     hits.push({ x, y: y - tab, w: width, h: height + tab, city, specialty: m.spec?.key ?? null });
   }
+  hits.dropped = dropped;
   return hits;
 }

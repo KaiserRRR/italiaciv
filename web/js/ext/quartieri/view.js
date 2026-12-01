@@ -12,7 +12,7 @@ const NEUTRAL = "rgb(122,140,158)", NO_VALUE = "rgb(160,160,160)";
 const ISTAT6 = /^\d{6}$/;
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
-export function createView({ onClose, onState }) {
+export function createView({ onClose, onState, known = null }) {
   const root = document.createElement("div");
   root.className = "qv";
   root.hidden = true;
@@ -182,6 +182,15 @@ export function createView({ onClose, onState }) {
     el.name.textContent = st.index?.[istat]?.[0] || "";
     let data;
     try {
+      // Only codes in index.json have a file: an unknown code waits for the index instead of asking for a file that
+      // is not there. A code known in advance (a city's principal comune) does not wait.
+      let listed = st.index ? !!st.index[istat] : known?.(istat) ? true : null;
+      if (listed == null) {
+        const idx = await ensureIndex();
+        if (token !== st.token) return;
+        listed = idx ? !!idx[istat] : true;
+      }
+      if (!listed) throw new Error("not in the index");
       const r = await fetch(`${DATA}${istat}.json`);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       data = await r.json();
@@ -202,7 +211,7 @@ export function createView({ onClose, onState }) {
       showMsg("Cerca un comune per vedere i suoi quartieri.");
       document.title = "Quartieri · italiaciv";
       onState();
-      console.warn(`quartieri: ${istat} failed to load`, err);
+      if (err?.message !== "not in the index") console.warn(`quartieri: ${istat} failed to load`, err);
       return;
     }
     if (token !== st.token) return;

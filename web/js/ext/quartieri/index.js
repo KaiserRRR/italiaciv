@@ -30,6 +30,7 @@ export async function install(app) {
   const view = createView({
     onClose: () => { flyBack = true; app.setMode(null); },
     onState: () => app.hash.soon(),
+    known: (istat) => (app.data.cities || []).some((c) => c.principal === istat),
   });
   const active = () => app.mode === MODE;
 

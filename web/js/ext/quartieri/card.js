@@ -1,7 +1,7 @@
 // HTML of the fixed card of the Quartieri view: the zone card and the comune card (medians and ranking).
 import { esc } from "../../format.js";
 import { FASCIA, n0, n1 } from "./names.js";
-import { MISURA, INCOME_NOTE, NO_ESTIMATE, compare, rankOf, rankText, example } from "./metrics.js";
+import { MISURA, INCOME_NOTE, NO_ESTIMATE, compare, rankOf, rankText, example, sourceRows } from "./metrics.js";
 
 const NOTE = "Quotazioni indicative dell'Agenzia delle Entrate, non prezzi di vendita. Il rendimento è lordo: non toglie tasse, spese e periodi sfitti.";
 const dash = "–";
@@ -48,8 +48,11 @@ export function zoneCard(ctx, q) {
   const single = ctx.zones.length === 1;
   const ranks = ctx.misure.map((m) => [m, rankOf(ctx.stats, m, q.v[m]), ctx.stats[m].vals.length]);
   const cur = ranks.find((r) => r[0] === ctx.misura);
+  // The highlighted row is the one the numbers above come from: the reference type, or the row standing in for it.
+  const src = sourceRows(z);
+  const used = src.price || src.rent || src.ref;
   const rows = (z.rows || []).map((r) => {
-    const ref = r[0] === z.t && r[1] === "NORMALE";
+    const ref = r === used;
     return `<tr${ref ? ' class="ref"' : ""}><th scope="row">${esc(r[0])}${r[1] !== "NORMALE" ? ` <small>${esc(r[1].toLowerCase())}</small>` : ""}</th>
       <td>${rng(r[2], r[3], n0)}</td><td>${rng(r[4], r[5], n1)}</td></tr>`;
   }).join("");
@@ -66,7 +69,9 @@ export function zoneCard(ctx, q) {
     ${ex ? `<p class="qv-ex">${ex}</p>` : ""}
     ${rows ? `<h3>Tutte le tipologie</h3>
     <table class="qv-table"><thead><tr><th scope="col">Tipologia</th><th scope="col">Vendita €/m²</th><th scope="col">Affitto €/m² al mese</th></tr></thead><tbody>${rows}</tbody></table>
-    <p class="qv-hint">In evidenza la tipologia di riferimento (${esc(z.t)}): è quella usata per i numeri in alto e per i colori.</p>` : ""}
+    <p class="qv-hint">${used && used !== src.ref
+      ? `La tipologia di riferimento, ${esc(z.t)}, non ha quotazioni: il valore in alto è quello di ${esc(used[0])}${used[1] !== "NORMALE" ? ` (stato ${esc(used[1].toLowerCase())})` : ""}, in evidenza, usato anche per i colori.`
+      : `In evidenza la tipologia di riferimento (${esc(z.t)}): è quella usata per i numeri in alto e per i colori.`}</p>` : ""}
     ${source(ctx, z)}
   </div>`;
 }
