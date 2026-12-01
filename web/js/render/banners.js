@@ -63,6 +63,15 @@ const SPOTS = [[0, false], [-1, false], [1, false], [0, true], [-1, true], [1, t
 // capoluogo. Regional capoluoghi always stay, and a city left out in the shade casts no shade itself (else one dropped
 // capoluogo in the Po valley would take the next five with it).
 const SHADOW = 2;
+// A dropped capoluogo with at least WIDE_POP times the population of a smaller one shades it (and, from BIG up, the
+// towns) out to WIDE plate widths, WIDE_COMPACT in the national view, and never past WIDE_SCREEN of the screen's
+// short side: a reader takes the labels of one area together, so Treviso without Como reads as an error, but wider
+// zones would empty half the map (in the national view three widths reach from Como to Livorno). It is not
+// cast by a city dropped only by the screen edge, the lens dock or the minimap.
+const WIDE = 2.5, WIDE_COMPACT = 1.75, WIDE_POP = 1.3, WIDE_SCREEN = 0.25;
+// Capoluoghi of at least this population try harder before being dropped: up to three plates in the way, and each
+// of those may push one more along.
+const BIG = 250000;
 // Close in, hundreds of towns can find no spot: only the biggest this many (per frame) try moving a neighbour's plate,
 // so the frame cost stays flat. Capoluoghi always try.
 const TOWN_REPAIRS = 30;
@@ -719,12 +728,12 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
   };
   // No spot is free: move the one or two plates in the way of a spot elsewhere (for a capoluogo, a plate in their way
   // may move too), so the bigger city gets in.
-  const repair = (e, depth) => {
+  const repair = (e, depth, most) => {
     for (const spot of spotsOf(e)) {
       const r = layout(e, spot, false);
       if (r.off) continue;
-      const inWay = inWayOf(r, null, 2);
-      if (inWay.length > 2) continue;
+      const inWay = inWayOf(r, null, most);
+      if (inWay.length > most) continue;
       const moves = relocate(inWay, [r], new Set(inWay), depth);
       if (!moves) continue;
       for (const [p, s] of moves) layout(p, s);
@@ -739,14 +748,23 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
     const city = pinned ? sel : cities[k];
     if (!pinned) {
       if (city === sel) continue; // already placed
-      if (placeWeight(city) < minPop || shown >= budget) break; // placing order: population, capoluoghi weighted up
+      if (shown >= budget) break;
+      // placing order: regional capoluoghi, then population with capoluoghi weighted up
+      if (placeWeight(city) < minPop) {
+        if (isCapoluogoRegione(city)) continue;
+        break;
+      }
     }
     if (city.cell == null) continue;
     const [sx, sy] = cam.toScreen(grid.cx(city.cell), grid.cy(city.cell));
     if (sx < -200 || sy < -80 || sx > cam.w + 200 || sy > cam.h + 100) continue;
     // A bigger city nearby found no room: leave its neighbourhood empty rather than label a smaller place there.
     const wt = placeWeight(city), pop = city.population || 0, cap = isCapoluogo(city);
-    const shades = (r) => Math.hypot(sx - r.sx, sy - r.sy) < r.reach && (cap ? r.cap && r.pop > pop : r.wt >= wt * SHADOW);
+    const shades = (r) => {
+      const d = Math.hypot(sx - r.sx, sy - r.sy);
+      if (r.cap && d < r.wide && r.pop >= pop * WIDE_POP && (cap || r.pop >= BIG)) return true;
+      return d < r.reach && (cap ? r.cap && r.pop > pop : r.wt >= wt * SHADOW);
+    };
     if (!pinned && !isCapoluogoRegione(city) && rejected.some(shades)) continue;
 
     const focused = focus == null || inFocus(focus, city, sel);
@@ -763,9 +781,14 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
       return !r.off && !blocked(r);
     });
     if (spot) layout(e, spot);
-    else if (pinned || !(cap ? repair(e, 1) : townRepairs-- > 0 && repair(e, 0))) {
+    else if (pinned || !(cap ? repair(e, pop >= BIG ? 2 : 1, pop >= BIG ? 3 : 2) : townRepairs-- > 0 && repair(e, 0, 2))) {
       if (sx > 0 && sx < cam.w && sy > 0 && sy < cam.h) {
-        rejected.push({ sx, sy, reach: e.width * 1.5, wt, pop, cap });
+        // dropped by the screen edge, the lens dock or the minimap rather than by other plates: no shade
+        if (spotsOf(e).some((s) => !layout(e, s, false).off)) {
+          const reach = e.width * 1.5;
+          const wide = Math.max(reach, Math.min(e.width * (L === LAYOUTS.compact ? WIDE_COMPACT : WIDE), WIDE_SCREEN * Math.min(cam.w, cam.h)));
+          rejected.push({ sx, sy, reach, wide, wt, pop, cap });
+        }
         dropped.push(city);
       }
       continue;

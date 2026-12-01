@@ -528,6 +528,11 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
   .res-toggle span, .lens-more:not(.lp-toggle) span:not(.caret) { display: none; }
   .map-layers-pop { margin: 0 8px; width: auto; align-self: stretch; }
   .ml-row { min-height: 42px; }
+  /* ui/topbar.js cuts a squeezed menu to whole rows; the title stays on top while the rows snap under it. */
+  .map-layers-pop { padding-top: 0; padding-bottom: 0; scroll-snap-type: y mandatory; }
+  .map-layers-pop .ml-head { position: sticky; top: 0; z-index: 1; padding-top: 8px; padding-bottom: 9px; margin-bottom: 0; background: #1b2836; }
+  .map-layers-pop .ml-row { scroll-snap-align: start; }
+  .map-layers-pop.ml-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
   .legend { width: auto; margin: 0 8px; }
   .legend .desc { display: none; }
   /* With the layers menu open every legend folds to its title line, and so do the layer legends whenever another

@@ -22,6 +22,7 @@ export function renderTopbar(nation) {
   watchOverflow(el);
   fitQuickLenses(document.getElementById("lens-quick"));
   foldLegends(document.getElementById("lens-area"));
+  fitLayersMenu(document.getElementById("lens-area"));
   document.getElementById("turn").innerHTML = `Turno <b>${esc(nation.year ?? "")}</b> · ${esc(nation.vintage || "")}`;
 }
 
@@ -70,6 +71,46 @@ function foldLegends(area) {
     if (lg.classList.contains("lg-open") && !e.target.closest(".lg-head, .omi-lg-t")) return;
     lg.classList.toggle("lg-open");
   });
+}
+
+// Phones: when the map layers menu (#map-layers-pop, added by app/api.js) is squeezed, cut it to a whole number of
+// rows so none is shown in half, snap its scrolling to the rows and fade the bottom edge (.ml-more) while more follow.
+function fitLayersMenu(area) {
+  if (!area || area.dataset.layersWatch) return;
+  area.dataset.layersWatch = "1";
+  let pop = null, raf = 0;
+  const fade = () => pop && pop.classList.toggle("ml-more", isPhone() && pop.scrollTop < pop.scrollHeight - pop.clientHeight - 1);
+  const fit = () => {
+    raf = 0;
+    if (!pop || pop.hidden) return;
+    pop.style.maxHeight = "";
+    pop.style.scrollPaddingTop = "";
+    const rows = [...pop.querySelectorAll(".ml-row")];
+    if (isPhone() && rows.length > 1 && pop.scrollHeight > pop.clientHeight + 1) {
+      const top = pop.getBoundingClientRect().top + pop.clientTop - pop.scrollTop;
+      const start = rows[0].getBoundingClientRect().top - top;
+      const step = rows[1].getBoundingClientRect().top - rows[0].getBoundingClientRect().top;
+      const n = Math.max(1, Math.floor((pop.clientHeight - start + 0.5) / step));
+      pop.style.maxHeight = `${pop.offsetHeight - pop.clientHeight + start + n * step}px`;
+      pop.style.scrollPaddingTop = `${start}px`;
+    }
+    fade();
+  };
+  const queue = () => { if (!raf) raf = requestAnimationFrame(fit); };
+  const ro = typeof ResizeObserver === "function" ? new ResizeObserver(queue) : null;
+  const mo = typeof MutationObserver === "function" ? new MutationObserver(queue) : null;
+  const attach = () => {
+    const p = area.querySelector(":scope > .map-layers-pop");
+    if (!p || p === pop) return;
+    pop = p;
+    ro?.observe(pop);
+    mo?.observe(pop, { childList: true, attributes: true, attributeFilter: ["hidden"] });
+    pop.addEventListener("scroll", fade, { passive: true });
+    queue();
+  };
+  ro?.observe(area);
+  if (typeof MutationObserver === "function") new MutationObserver(attach).observe(area, { childList: true });
+  attach();
 }
 
 // On phones the yields row scrolls sideways. Mark which ends have more to show (.more-l / .more-r) so CSS can fade
