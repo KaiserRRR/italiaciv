@@ -71,16 +71,25 @@ const SPOTS = [[0, false], [-1, false], [1, false], [0, true], [-1, true], [1, t
 const SHADOW = 2;
 // A dropped capoluogo with at least WIDE_POP times the population of a smaller one shades it (and, from BIG up, the
 // towns) out to WIDE plate widths, WIDE_COMPACT in the national view, and never past WIDE_SCREEN of the screen's
-// short side: a reader takes the labels of one area together, so Treviso without Como reads as an error, but wider
-// zones would empty half the map (in the national view three widths reach from Como to Livorno). It is not
-// cast by a city dropped only by the screen edge, the lens dock or the minimap.
-const WIDE = 2.5, WIDE_COMPACT = 1.75, WIDE_POP = 1.3, WIDE_SCREEN = 0.25;
+// short side (the 1.5-width shade too): a reader takes the labels of one area together, so Treviso without Como reads
+// as an error, but wider zones would empty half the map (in the national view three widths reach from Como to
+// Livorno). No shade is cast by a city dropped only by the screen edge, the lens dock or the minimap.
+const WIDE = 2.5, WIDE_COMPACT = 1.75, WIDE_POP = 1.3, WIDE_SCREEN = 0.2;
 // Capoluoghi of at least this population try harder before being dropped: up to three plates in the way, and each
 // of those may push one more along.
 const BIG = 250000;
 // Close in, hundreds of towns can find no spot: only the biggest this many (per frame) try moving a neighbour's plate,
 // so the frame cost stays flat. Capoluoghi always try.
 const TOWN_REPAIRS = 30;
+// A big capoluogo that does not fit even reduced may reduce the full plates in its way: at most this many tries per
+// frame, so the frame cost stays flat.
+const SHRINK_TRIES = 4;
+// ...and on a phone only from this population up: from 250 000 a phone view of the Po valley turned a third of its
+// plates small (desktop views stay well under a third).
+const SHRINK_POP = 400000;
+// Plate-against-plate tests the repairs (moving and reducing plates) may spend per frame; past it a city that has no
+// free spot is dropped at once. The biggest cities come first, so they keep the budget.
+const REPAIR_WORK = 60000;
 
 // Frame metals: [top, middle, bottom]
 const BRONZE = ["#ecd08a", "#a8833f", "#4f3a1b"];
@@ -729,11 +738,12 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
   const walled = (rect) => { if (walls.some((q) => hit(rect, q))) rect.off = true; return rect; };
   const rejected = []; // on-screen cities dropped for want of room: {sx, sy, reach, wt, pop, cap}
   const dropped = [];
-  let shown = 0, tiers = 0, townRepairs = TOWN_REPAIRS;
+  let shown = 0, tiers = 0, townRepairs = TOWN_REPAIRS, shrinkTries = SHRINK_TRIES, work = 0;
 
   // Where the plate of entry e stands at `spot` ([side, below]): side -1 / +1 slides it beside the city, below hangs
   // it under the city (the last resort). Sets e.x, e.y, e.ptr, e.rect when `apply`, and returns the collision rect.
-  const layout = (e, [side, below, beside = 0], apply = true) => {
+  const layout = (e, spot, apply = true) => {
+    const [side, below, beside = 0] = spot;
     const { sx, sy, width, height, tab } = e;
     // a reduced plate keeps a thinner margin: its neighbours' own margins still hold it 4-7 px away from them
     const gx = e.mini ? 2 : GAP_X, gy = e.mini ? 0 : GAP_Y;
@@ -743,7 +753,7 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
       const rect = { x: x - POINTER - gx, y: y - gy, w: width + 2 * (POINTER + gx), h: height + 2 * gy };
       if (x < bx0 + EDGE || x + width > bx1 - EDGE) rect.off = true; // no sliding here: it would leave the city
       walled(rect);
-      if (apply) Object.assign(e, { x, y, ptr: null, rect, below: false, beside });
+      if (apply) Object.assign(e, { x, y, ptr: null, rect, below: false, beside, spot });
       return rect;
     }
     let x = Math.round(sx - width / 2 + side * (width / 2 - 12));
@@ -766,7 +776,7 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
       rect = { x: x - gx, y: y - gy - tab, w: width + 2 * gx, h: height + POINTER + 2 * gy + tab };
     }
     walled(rect);
-    if (apply) Object.assign(e, { x, y, ptr, rect, below, beside: 0 });
+    if (apply) Object.assign(e, { x, y, ptr, rect, below, beside: 0, spot });
     return rect;
   };
   const size = (e, tiered) => {
@@ -779,6 +789,7 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
   // The placed plates (not in `skip`) that rect r touches, counting no further than max + 1.
   const inWayOf = (r, skip, max) => {
     const out = [];
+    work += placed.length;
     for (const q of placed) if (hit(r, q.rect) && !skip?.has(q) && out.push(q) > max) break;
     return out;
   };
@@ -787,7 +798,7 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
   const relocate = (movers, avoid, moving, depth) => {
     const moves = [];
     for (const p of movers) {
-      if (p.pinned) return null;
+      if (p.pinned || work > REPAIR_WORK) return null;
       let found = null;
       for (const s of spotsOf(p)) {
         const r = layout(p, s, false);
@@ -810,6 +821,7 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
   // may move too), so the bigger city gets in.
   const repair = (e, depth, most) => {
     for (const spot of spotsOf(e)) {
+      if (work > REPAIR_WORK) return false;
       const r = layout(e, spot, false);
       if (r.off) continue;
       const inWay = inWayOf(r, null, most);
@@ -832,6 +844,44 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
     });
     if (spot) layout(e, spot);
     if (spot || repair(e, 2, 3)) return true;
+    e.mini = null;
+    size(e, false);
+    return false;
+  };
+  // Last try for a big capoluogo: reduce the full plates in the way of one of its reduced spots (up to three; never
+  // the selected or hovered city or a regional capoluogo), each in its own spot or another of its eight, and take the
+  // move only if every one of them still fits.
+  const toMini = (p) => {
+    p.mini = measureMini(ctx, p.city, ML);
+    Object.assign(p, { tiered: false, tab: 0, width: p.mini.plateW, height: ML.h });
+  };
+  const shrinkNeighbours = (e) => {
+    toMini(e);
+    for (const spot of SPOTS) {
+      const r = layout(e, spot, false);
+      if (r.off) continue;
+      const inWay = inWayOf(r, null, 3);
+      if (!inWay.length || inWay.length > 3) continue;
+      if (inWay.some((p) => p.pinned || p.mini || p.city === hov || isCapoluogoRegione(p.city))) continue;
+      const saved = inWay.map((p) => ({ ...p }));
+      const moving = new Set(inWay), avoid = [r], to = [];
+      for (const p of inWay) {
+        toMini(p);
+        const s2 = [p.spot, ...SPOTS.filter((s) => s !== p.spot)].find((s) => {
+          const r2 = layout(p, s, false);
+          return !r2.off && !avoid.some((a) => hit(r2, a)) && !inWayOf(r2, moving, 0).length;
+        });
+        if (!s2) break;
+        avoid.push(layout(p, s2, false));
+        to.push(s2);
+      }
+      if (to.length === inWay.length) {
+        inWay.forEach((p, k) => layout(p, to[k]));
+        layout(e, spot);
+        return true;
+      }
+      inWay.forEach((p, k) => Object.assign(p, saved[k], { mini: saved[k].mini || null }));
+    }
     e.mini = null;
     size(e, false);
     return false;
@@ -881,11 +931,12 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
     // city, which goes first and keeps its full plate; the hovered one tries the full plate first, as every city does,
     // and falls back to the reduced one rather than vanish under the pointer.
     if (!fits && cap && !pinned) fits = fitMini(e);
+    if (!fits && cap && !pinned && pop >= (cam.w < 700 ? SHRINK_POP : BIG) && shrinkTries-- > 0) fits = shrinkNeighbours(e);
     if (!fits) {
       if (sx > 0 && sx < cam.w && sy > 0 && sy < cam.h) {
         // dropped by the screen edge, the lens dock or the minimap rather than by other plates: no shade
         if (spotsOf(e).some((s) => !layout(e, s, false).off)) {
-          const reach = e.width * 1.5;
+          const reach = Math.min(e.width * 1.5, WIDE_SCREEN * Math.min(cam.w, cam.h));
           const wide = Math.max(reach, Math.min(e.width * (L === LAYOUTS.compact ? WIDE_COMPACT : WIDE), WIDE_SCREEN * Math.min(cam.w, cam.h)));
           rejected.push({ sx, sy, reach, wide, wt, pop, cap });
         }
