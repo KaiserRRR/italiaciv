@@ -7,7 +7,7 @@
 @media (max-width: 700px) {
   #btn-custodi .cu-ic { display: inline-block; }
   #btn-custodi .cu-lbl { display: none; }
-  #btn-custodi { padding: 4px 7px; }
+  #btn-custodi { padding: 4px 9px; order: -1; flex: none; min-height: 30px; }
 }
 
 .cu-modal { z-index: 90; padding: 16px; box-sizing: border-box; }

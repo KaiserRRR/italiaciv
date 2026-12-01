@@ -76,8 +76,15 @@ export async function install(app) {
 
   const barra = document.querySelector("#topbar .tb-buttons") || document.getElementById("topbar");
   const condividi = document.getElementById("btn-share");
-  if (condividi?.parentNode) condividi.parentNode.insertBefore(btn, condividi);
-  else barra?.appendChild(btn);
+  // On a phone the top bar scrolls sideways and its buttons start off screen: the button sits beside the search box.
+  const posiziona = () => {
+    const cerca = document.querySelector("#topbar > .search");
+    if (matchMedia("(max-width: 700px)").matches && cerca) cerca.after(btn);
+    else if (condividi?.parentNode) condividi.parentNode.insertBefore(btn, condividi);
+    else barra?.appendChild(btn);
+  };
+  posiziona();
+  matchMedia("(max-width: 700px)").addEventListener("change", posiziona);
 
   const finestra = createFinestra({
     comuni,

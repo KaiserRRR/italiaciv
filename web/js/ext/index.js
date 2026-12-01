@@ -5,7 +5,7 @@
 // layers/: static map layers (roads, rail, ports, forts, wonders, trade routes) and their toggles.
 // Italian edition: City View (citizens, districts), the advisors and the map layers (roads, ports, forts,
 // wonders, trade routes) all read US-only data files, so they stay off until their Italian data exists.
-const MODULES = ["./cityView/index.js", "./advisors/index.js", "./layers/index.js", "./quartieri/index.js"];
+const MODULES = ["./cityView/index.js", "./advisors/index.js", "./layers/index.js", "./quartieri/index.js", "./custodi/index.js"];
 
 export async function installExtensions(app, list = MODULES) {
   const loads = list.map((spec) => import(spec).then((m) => ({ m }), (err) => ({ err })));
