@@ -31,10 +31,21 @@ export const title = (s) => (s || "").replace(/\bC\.\s*Storico\b/gi, "Centro Sto
 const clip = (t) => (t.length > 44 ? `${t.slice(0, 43)}…` : t);
 // the readable parts of a description, in order: "Centro Storico - Duomo, Brera" → ["Centro Storico", "Duomo", "Brera"]
 export const nameParts = (s) => title(s).split(/ - |, | \(|: /).map((x) => x.replace(/\)$/, "").trim()).filter((x) => x.length > 2);
-export const shortName = (s) => clip(nameParts(s)[0] || title(s));
+// Parts that name no place: a road code ("S.S. 121bis", "SP 28"), a band or generic word on its own, possibly with a
+// compass point ("Periferia", "Periferia Est", "Ovest"), or a "between …" phrase.
+const DIR = "(?:\\s+(?:nord|sud|est|ovest))*";
+const GENERIC = new RegExp(`^(?:(?:periferia|semicentro|suburbio|centro|zona|area|agricola|rurale|cimitero)${DIR}|(?:nord|sud|est|ovest)${DIR})$`, "i");
+const ROAD = /^s\.?\s?[sp]\.?\s*\d+[a-z]*$/i;
+const generic = (p) => GENERIC.test(p) || ROAD.test(p) || /^tra\s/i.test(p);
+export const shortName = (s) => {
+  const parts = nameParts(s);
+  const pick = parts[0] && generic(parts[0]) ? parts.find((p) => !generic(p)) : null;
+  return clip(pick || parts[0] || title(s));
+};
 
 // Short names of a comune's zones, made distinct: a zone whose name another zone shares takes the next part of its
-// description that is free, else keeps the name and adds the zone code.
+// description that is free (a band word is added to the name instead: "Ponticelli (periferia)"), else keeps the
+// name and adds the zone code.
 export function distinctShortNames(zones) {
   const first = zones.map((z) => shortName(z.d));
   const count = new Map();
@@ -42,8 +53,9 @@ export function distinctShortNames(zones) {
   const taken = new Set(first.filter((n) => count.get(n) === 1));
   return zones.map((z, i) => {
     if (count.get(first[i]) === 1) return first[i];
-    for (const part of nameParts(z.d).slice(1)) {
-      const c = clip(part);
+    for (const part of nameParts(z.d)) {
+      if (clip(part) === first[i] || ROAD.test(part) || /^tra\s/i.test(part)) continue;
+      const c = clip(GENERIC.test(part) || /^centro storico$/i.test(part) ? `${first[i]} (${part.toLowerCase()})` : part);
       if (!taken.has(c)) { taken.add(c); return c; }
     }
     return clip(`${first[i]} ${z.z}`);

@@ -7,7 +7,7 @@ open, comune-level trace of religious life. They count buildings, not believers,
 import json
 import urllib.parse
 
-from ..core.source import Source, SourceInfo
+from ..core.source import Source, SourceInfo, it_date
 
 ENDPOINT = "https://overpass-api.de/api/interpreter"
 QUERY = """[out:json][timeout:900];
@@ -67,5 +67,5 @@ class OsmCulto(Source):
             places.append([round(lon, 5), round(lat, 5), tradition(tags)])
         from collections import Counter
         print(f"    {len(places)} places of worship; {dict(Counter(p[2] for p in places).most_common())}")
-        return {"vintage": f"OpenStreetMap, {doc.get('osm3s', {}).get('timestamp_osm_base', '')[:10]}",
+        return {"vintage": f"OpenStreetMap, {it_date(doc.get('osm3s', {}).get('timestamp_osm_base', ''))}",
                 "_files": [FILE], "places": places}

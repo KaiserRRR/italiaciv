@@ -54,15 +54,20 @@ def _comune_meta():
     return [c["geoid"] for c in b["counties"]], {c["geoid"]: abbr.get(c["state_fips"]) for c in b["counties"]}
 
 
+def comune_at(loc, x: float, y: float) -> str | None:
+    """ISTAT code of the comune whose outline holds the projected point, or None (at sea, abroad)."""
+    k = land_index((loc.proj.min_x, loc.proj.max_y, loc.proj.margin)).locate(x, y)
+    return _comune_meta()[0][k] if k >= 0 else None
+
+
 def refine(loc, at: dict | None, x: float, y: float) -> dict | None:
     """The Locator answers with the comune that dominates the site's hex (hexes are 5 km wide); when the point
     itself lies inside a comune outline, use that comune (and its labour system and region) instead."""
     if at is None:
         return None
-    k = land_index((loc.proj.min_x, loc.proj.max_y, loc.proj.margin)).locate(x, y)
-    if k >= 0:
-        geoids, region = _comune_meta()
-        g = geoids[k]
+    g = comune_at(loc, x, y)
+    if g:
+        region = _comune_meta()[1]
         at = dict(at, county=g, cbsa=loc.sll_of.get(g), state=region.get(g) or at["state"])
     return at
 

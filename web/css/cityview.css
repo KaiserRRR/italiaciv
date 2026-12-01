@@ -400,7 +400,7 @@ button.cv-cmp-n:hover { color: #fff3cf; text-decoration-color: var(--gold); }
   .cv-dock .cv-grip { display: block; position: sticky; top: 0; z-index: 4; height: 16px; margin-bottom: -16px; touch-action: none; }
   .cv-dock .cv-grip::before { content: ""; position: absolute; left: 50%; top: 5px; width: 44px; height: 4px; margin-left: -22px; border-radius: 2px; background: rgba(201,164,92,.65); }
   .cv-head { padding: 16px 14px 10px 18px; touch-action: none; }
-  .cv-close { top: 14px; right: 10px; width: 34px; height: 34px; }
+  .cv-close { top: 18px; right: 10px; width: 34px; height: 34px; z-index: 5; } /* above the grip, so its whole touch area answers */
   .cv-crest { width: 44px; height: 50px; }
   .cv-crest span { font-size: 12px; }
   .cv-name { font-size: 21px; }
@@ -409,6 +409,7 @@ button.cv-cmp-n:hover { color: #fff3cf; text-decoration-color: var(--gold); }
   .cv-sec { padding: 10px 14px 4px; }
   .cv-tabs { padding: 5px 6px; }
   .cv-tabs button span { font-size: 10px; }
+  .cv-tabs button { min-width: 40px; min-height: 40px; }
   .cv-yields { gap: 4px; }
   .cv-yield .val { font-size: 12px; }
   .cv-gdp b { font-size: 15px; }
@@ -420,7 +421,8 @@ button.cv-cmp-n:hover { color: #fff3cf; text-decoration-color: var(--gold); }
   .cv-maplegend { top: calc(var(--topbar-h) + 6px); left: 6px; max-width: calc(100vw - 12px); padding: 4px 5px 4px 8px; }
   .cv-ml-sch { display: none; }
   .cv-ml-body { width: min(228px, calc(100vw - 30px)); }
-  .cv-ml-i { width: 22px; height: 22px; font-size: 12px; line-height: 20px; } /* a finger-sized target */
+  .cv-ml-i { position: relative; width: 22px; height: 22px; font-size: 12px; line-height: 20px; }
+  .cv-ml-i::after { content: ""; position: absolute; inset: calc(50% - 22px); } /* a finger-sized target around the drawing */
   body.cv-on .minimap-toggle { display: none; }
 }
 
@@ -456,3 +458,7 @@ button.cv-cmp-n:hover { color: #fff3cf; text-decoration-color: var(--gold); }
 .cv-omi-find input:focus { outline: 2px solid #ffe27a; outline-offset: 1px; }
 .cv-omi-row[hidden] { display: none; }
 .cv-omi-row { cursor: pointer; }
+/* cv-min-text: nothing under 10px on a phone */
+@media (max-width: 700px) {
+  .cv-cz-us, .cv-cz-k small, .cv-cz-k em, .cv-yield .rk small, .cv-yield .lbl, .cv-great small, .cv-dc-f span, .cv-tl-i small, .cv-bld-v small, .cv-ml-r small, .cv-dc-sub small { font-size: 10px; }
+}

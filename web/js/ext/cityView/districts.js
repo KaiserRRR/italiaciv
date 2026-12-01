@@ -161,21 +161,21 @@ function districtCard(d, row, ddata, mil) {
   const supTip = lb ? ` Il dato manca in parte per ${d.suppressed} comun${d.suppressed === 1 ? "e" : "i"} del sistema, quindi è un minimo.` : "";
   const facts = [];
   if (d.emp != null) {
-    facts.push(`<div><span>Occupati</span><b>${ge(lb)}${compact(d.emp)}</b><small>${d.share != null ? `${pct(d.share, 1)} della città` : ""}</small></div>`);
+    facts.push(`<div><span>Addetti</span><b>${ge(lb)}${compact(d.emp)}</b><small>${d.share != null ? `${pct(d.share, 1)} della città` : ""}</small></div>`);
   }
   if (d.avg_pay != null) {
     facts.push(`<div><span>Paga media</span><b>${money(d.avg_pay)}</b><small>${row?.avg_pay != null ? `città ${money(row.avg_pay)}` : ""}</small></div>`);
   }
   if (d.evidence) facts.push(`<div class="cv-dc-ev" style="grid-column:1/-1"><span>Prova</span><b style="font-weight:600">${esc(d.evidence)}</b></div>`);
   if (d.strength != null && d.via !== "evidence") {
-    facts.push(`<div title="Occupati in più rispetto alla norma nazionale: occupati − occupati ÷ quoziente (così si ordinano i distretti)"><span>Sopra la norma</span><b>${ge(lb)}${compact(Math.max(0, d.strength))}</b><small>occupati</small></div>`);
+    facts.push(`<div title="Addetti in più rispetto alla norma nazionale: addetti − addetti ÷ quoziente (così si ordinano i distretti)"><span>Sopra la norma</span><b>${ge(lb)}${compact(Math.max(0, d.strength))}</b><small>addetti</small></div>`);
   }
   let spec = "";
   if (d.sub && d.subName) {
     // the speciality's own withheld flag (districts.json sub_lower_bound; older files: the top-industries row)
     const slb = d.sub_lower_bound ?? !!(row?.top || []).find((t) => t.naics === d.sub)?.lower_bound;
     spec = `<p class="cv-dc-sub">${d.via === "specialty" ? "Entra grazie a" : d.via === "evidence" ? "Specializzazione" : "Specialità più forte"}: <b>${esc(d.subName)}</b> ${lqTag(d.sub_lq, slb, slb ? `Quoziente di localizzazione: almeno ${num(d.sub_lq, 2)} volte la quota nazionale (il dato manca in parte, quindi è un minimo)` : undefined)}${
-      d.sub_emp != null ? ` <small>${ge(slb)}${compact(d.sub_emp)} occupati</small>` : ""}${
+      d.sub_emp != null ? ` <small>${ge(slb)}${compact(d.sub_emp)} addetti</small>` : ""}${
       d.via === "specialty" && d.lq != null ? `<br><small>I settori del distretto nel loro insieme sono ${num(d.lq, 2)} volte la quota nazionale; questa specialità da sola supera la regola.</small>` : ""}</p>`;
   }
   let milHtml = "";
@@ -208,7 +208,7 @@ function topTable(row, ddata) {
   const hasPay = top.some((t) => t.avg_pay != null), hasYear = top.some((t) => t.oty_pct != null);
   return `<h4 class="cv-h4">Settori più specializzati <span class="muted">per quoziente di localizzazione</span></h4>
   <div class="cv-top${hasPay || hasYear ? "" : " cv-top-3"}" role="table" aria-label="Settori più specializzati">
-    <div class="cv-top-r cv-top-hd" role="row"><span role="columnheader">Settore</span><span role="columnheader">Occupati</span><span role="columnheader">×ITA</span>${hasPay ? `<span role="columnheader">Paga</span>` : ""}${hasYear ? `<span role="columnheader">1 anno</span>` : ""}</div>
+    <div class="cv-top-r cv-top-hd" role="row"><span role="columnheader">Settore</span><span role="columnheader">Addetti</span><span role="columnheader">×ITA</span>${hasPay ? `<span role="columnheader">Paga</span>` : ""}${hasYear ? `<span role="columnheader">1 anno</span>` : ""}</div>
     ${top.map((t) => {
       const title = ddata.industries?.[t.naics]?.title || `ATECO ${t.naics}`;
       const lb = !!t.lower_bound;
@@ -239,7 +239,7 @@ export function districtsHtml(m, ddata, mil) {
       ? `<p class="cv-lead">${b?.district ? `<b class="cv-type-l" style="--tc:${esc(b.color)}">${esc(b.label)}</b> · ${esc(b.text || "")}. ` : ""}${
         row.group_name ? `Gruppo di specializzazione ISTAT: ${esc(row.group_name)}.` : ""}</p>`
       : `<p class="cv-lead">${b?.district ? `<b class="cv-type-l" style="--tc:${esc(b.color)}">${esc(b.label)}</b> · ${esc(b.text || "")}. ` : ""}${
-      int(row.emp)} occupati contati${esc(cnt)}${row.avg_pay != null ? `, paga media ${money(row.avg_pay)}${ddata.national?.avg_pay != null ? ` (Italia ${money(ddata.national.avg_pay)})` : ""}` : ""}.</p>`;
+      int(row.emp)} addetti delle imprese contati${esc(cnt)}${row.avg_pay != null ? `, paga media ${money(row.avg_pay)}${ddata.national?.avg_pay != null ? ` (Italia ${money(ddata.national.avg_pay)})` : ""}` : ""}.</p>`;
   }
   const cards = list.length
     ? `<div class="cv-dcs">${list.map((d) => districtCard(d, row, ddata, mil)).join("")}</div>`

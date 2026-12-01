@@ -85,6 +85,8 @@ class JrcPpdb(Source):
                 continue
             lat, lon = _num(r["lat"]), _num(r["lon"])
             year = _num(r["year_commissioned"])
+            if year and year <= 1899:  # a placeholder (two gas units, the next year in the file is 1963), not a date
+                year = None
             hits = wri.get((_key(r["name_p"]), WRI_FUEL.get(r["type_g"].strip())), [])
             w = hits[0] if len(hits) == 1 else None
             units.append({

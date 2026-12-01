@@ -30,7 +30,22 @@ CITY_IT = {"Rome": "Roma", "Milan": "Milano", "Venice": "Venezia", "Naples": "Na
 NAME_IT = {"LIME": "Aeroporto di Bergamo-Orio al Serio Il Caravaggio", "LICJ": "Aeroporto di Palermo Falcone-Borsellino",
            "LIBP": "Aeroporto d'Abruzzo", "LIPY": "Aeroporto delle Marche", "LIPR": "Aeroporto di Rimini Federico Fellini",
            "LICT": "Aeroporto di Trapani-Birgi Vincenzo Florio", "LIRQ": "Aeroporto di Firenze-Peretola",
-           "LIMF": "Aeroporto di Torino-Caselle"}
+           "LIMF": "Aeroporto di Torino-Caselle", "LIRA": "Aeroporto di Roma-Ciampino G. B. Pastine"}
+
+# The name each airport goes by (city and place), IATA → name: OurAirports' municipality is the comune of the airfield
+# (Ferno for Malpensa, Segrate for Linate), or a hamlet (Caselle for Verona).
+KNOWN_AS = {
+    "FCO": "Roma Fiumicino", "MXP": "Milano Malpensa", "BGY": "Bergamo Orio al Serio", "NAP": "Napoli Capodichino",
+    "CTA": "Catania Fontanarossa", "VCE": "Venezia Tessera", "BLQ": "Bologna Marconi", "LIN": "Milano Linate",
+    "PMO": "Palermo Punta Raisi", "BRI": "Bari Palese", "PSA": "Pisa San Giusto", "CAG": "Cagliari Elmas",
+    "TRN": "Torino Caselle", "OLB": "Olbia Costa Smeralda", "VRN": "Verona Villafranca", "CIA": "Roma Ciampino",
+    "FLR": "Firenze Peretola", "BDS": "Brindisi Casale", "TSF": "Treviso Canova", "SUF": "Lamezia Terme",
+    "AHO": "Alghero Fertilia", "TRS": "Trieste Ronchi dei Legionari", "GOA": "Genova Sestri", "PSR": "Pescara",
+    "TPS": "Trapani Birgi", "REG": "Reggio Calabria", "PEG": "Perugia Sant'Egidio", "AOI": "Ancona Falconara",
+    "RMI": "Rimini Miramare", "CRV": "Crotone", "PMF": "Parma", "CIY": "Comiso", "FRL": "Forlì",
+    "VBS": "Brescia Montichiari", "QSR": "Salerno Pontecagnano", "CUF": "Cuneo Levaldigi", "BZO": "Bolzano",
+    "TTB": "Tortolì Arbatax", "PNL": "Pantelleria", "LMP": "Lampedusa", "FOG": "Foggia", "EBA": "Isola d'Elba",
+}
 
 
 def _city(s: str) -> str | None:
@@ -89,7 +104,7 @@ class Aeroporti(Source):
             cargo = f.get(y)
             airports.append({
                 "id": a.get("iata_code") or icao, "icao": icao, "name": NAME_IT.get(icao) or _name(a["name"]),
-                "city": _city(a["municipality"]),
+                "city": KNOWN_AS.get(a.get("iata_code")) or _city(a["municipality"]),
                 "lon": float(a["longitude_deg"]), "lat": float(a["latitude_deg"]),
                 "enplanements": round(p[y]) if y in p else None,
                 "enplanements_prev": round(p[y - 1]) if y - 1 in p else None,

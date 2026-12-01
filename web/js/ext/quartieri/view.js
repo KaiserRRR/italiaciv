@@ -9,6 +9,7 @@ import { zoneCard, comuneCard } from "./card.js";
 
 const DATA = new URL("../../../data/quartieri/", import.meta.url).href;
 const NEUTRAL = "rgb(122,140,158)", NO_VALUE = "rgb(160,160,160)";
+const ISTAT6 = /^\d{6}$/;
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 export function createView({ onClose, onState }) {
@@ -105,7 +106,7 @@ export function createView({ onClose, onState }) {
     const m = st.misura, M = MISURA[m], med = st.med[m];
     const inc = m === "reddito";
     el.legend.classList.toggle("wide", inc);
-    const grey = st.zones.some((q) => q.v[m] == null) ? `<div class="qv-lg-nd"><i aria-hidden="true"></i>Grigio: ${inc ? NO_ESTIMATE : NO_OMI}</div>` : "";
+    const grey = st.zones.some((q) => q.v[m] == null) ? `<div class="qv-lg-nd"><i aria-hidden="true"></i>Grigio: ${(inc ? NO_ESTIMATE : NO_OMI).replace("in questa zona", "in queste zone").replace("per questa zona", "per queste zone")}.</div>` : "";
     const extra = inc ? `${grey}<div class="qv-lg-n">${INCOME_NOTE}</div>` : grey;
     if (s.min == null) { el.legend.innerHTML = `<div class="qv-lg-t"><b>${M.label}</b></div><span class="qv-lg-s">Nessun dato in questo comune.</span>${extra}`; return; }
     const flat = s.max === s.min;
@@ -116,7 +117,7 @@ export function createView({ onClose, onState }) {
       <div class="qv-lg-bar" style="background:${bar}">${pos != null ? `<i style="left:${pos}%"></i>` : ""}</div>
       <div class="qv-lg-v">${flat ? `<span><small>Unico valore</small>${M.text(s.min)}</span>` : `<span><small>Minimo</small>${M.text(s.min)}</span>
         <span><small>${inc ? "Media comune" : "Mediana"}</small>${med == null ? "–" : M.text(med)}</span><span><small>Massimo</small>${M.text(s.max)}</span>`}</div>
-      <div class="qv-lg-s">${st.stats[m].vals.length > 2 ? `Colori per posizione tra le zone di ${esc(st.data.name)}: ogni colore copre lo stesso numero di zone` : `Colori relativi al comune di ${esc(st.data.name)}`}</div>${extra}`;
+      <div class="qv-lg-s">${st.stats[m].vals.length > 2 ? `Colori per posizione tra le zone di ${esc(st.data.name)}: ogni colore copre lo stesso numero di zone.` : `Colori relativi al comune di ${esc(st.data.name)}.`}</div>${extra}`;
   }
 
   // --- card ------------------------------------------------------------------------------------------------------
@@ -131,7 +132,9 @@ export function createView({ onClose, onState }) {
   function header() {
     el.name.textContent = st.data.name;
     const n = st.zones.length;
-    el.sub.textContent = `${st.prov ? `${st.prov} · ` : ""}${n} ${n === 1 ? "zona" : "zone"} · ${st.data.vintage}`;
+    const vint = String(st.data.vintage || "");
+    el.sub.innerHTML = `${st.prov ? `${esc(st.prov)} · ` : ""}${n} ${n === 1 ? "zona" : "zone"} · <span class="qv-v-l">${esc(vint)}</span><span class="qv-v-s">${esc(vint.replace(/semestre/, "sem."))}</span>`;
+    el.seg.hidden = false;
     el.seg.innerHTML = st.misure.map((m) =>
       `<button type="button" data-misura="${m}" aria-pressed="${m === st.misura}">${MISURA[m].short || MISURA[m].label}</button>`).join("");
     el.seg.style.setProperty("--n", st.misure.length);
@@ -188,15 +191,23 @@ export function createView({ onClose, onState }) {
       st.data = null;
       st.zones = [];
       map.setZones([]);
-      el.name.textContent = "Comune non trovato";
-      el.sub.textContent = "";
+      map.setBlank(true);
+      el.map.classList.add("qv-empty");
+      el.name.textContent = "Non trovato";
+      el.sub.textContent = ISTAT6.test(istat) ? `Nessun comune con il codice ${istat}` : "Nessun comune con questo codice";
+      el.seg.innerHTML = "";
+      el.seg.hidden = true;
       el.legend.innerHTML = "";
-      el.card.innerHTML = `<div class="qv-card-in"><h2 class="qv-zone">Non trovo i dati di questo comune</h2><p class="qv-hint">Prova a cercarlo con la casella in alto.</p></div>`;
-      showMsg("");
+      el.card.innerHTML = `<div class="qv-card-in"><h2 class="qv-zone">Non trovo i dati di questo comune</h2><p class="qv-hint">Il codice nell'indirizzo non corrisponde a un comune con quotazioni OMI. Cerca un comune per nome: si apre con i prezzi zona per zona.</p><button type="button" class="btn qv-open" data-act="search">Cerca un comune <span aria-hidden="true">›</span></button></div>`;
+      showMsg("Cerca un comune per vedere i suoi quartieri.");
+      document.title = "Quartieri · italiaciv";
+      onState();
       console.warn(`quartieri: ${istat} failed to load`, err);
       return;
     }
     if (token !== st.token) return;
+    map.setBlank(false);
+    el.map.classList.remove("qv-empty");
     st.data = data;
     st.prov = st.index?.[istat]?.[1] || "";
     st.zones = prepare(data);
@@ -333,6 +344,10 @@ export function createView({ onClose, onState }) {
     switch (b.dataset.act) {
       case "close": return onClose();
       case "comune": return select(null);
+      case "search":
+        root.classList.add("qv-search-open");
+        el.input.focus();
+        return;
       case "sort":
         st.dir = st.dir === "asc" ? "desc" : "asc";
         return renderCard(true);
@@ -349,7 +364,7 @@ export function createView({ onClose, onState }) {
     root,
     ensureIndex,
     get open() { return st.open; },
-    get state() { return { istat: st.istat, zona: st.loading ? st.pending : st.zona, misura: st.misura }; },
+    get state() { return { istat: st.istat, zona: st.loading ? st.pending : st.zona, misura: st.data || st.loading ? st.misura : null }; },
     get index() { return st.index; },
     show() {
       st.open = true;

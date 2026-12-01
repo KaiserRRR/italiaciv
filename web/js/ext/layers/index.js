@@ -20,13 +20,18 @@ const TOGGLES = [
   { id: "wonders", label: "Meraviglie", icon: "w-landmark", def: true, title: "Parchi più visitati, grandi università e monumenti scelti", layers: ["wonders", "protected", "plates"] },
   { id: "omi", label: "Prezzi delle case", icon: "l-home", def: false, title: "Le zone OMI dell'Agenzia delle Entrate colorate per prezzo al m² (2026): avvicinati per i prezzi, passa sopra una zona per compravendita e affitto", layers: ["omi", "omi-labels"] },
   { id: "aria", label: "Qualità dell'aria", icon: "l-air", def: false, title: "Le stazioni di misura dell'aria (ISPRA, SNPA) colorate rispetto ai valori guida dell'OMS: passa sopra una stazione per PM2,5, PM10 e NO₂", layers: ["aria"] },
-  { id: "trade", label: "Rotte commerciali", icon: "t-trade", def: false, title: "I flussi di merci più grandi tra regioni (stime)", layers: ["trade"] },
+  { id: "trade", label: "Rotte commerciali", icon: "t-trade", def: false, title: "I maggiori flussi di merci su rotaia tra regioni (Eurostat, 2020)", layers: ["trade"] },
 ];
 
 export function install(app) {
   const model = createModel(app.w);
   const on = Object.fromEntries(TOGGLES.map((t) => [t.id, t.def]));
   const layers = makeLayers(model, on, { tips, app });
+  const trade = layers.find((l) => l.id === "trade");
+  if (trade) {
+    const vis = trade.visible;
+    trade.visible = () => { const v = vis(); tradeLegend(v); return v; };
+  }
   for (const l of [...layers, ...makeOmiLayers(app, on), ...makeAriaLayers(app, on)]) app.registerStaticLayer(l);
 
   for (const t of TOGGLES) {
@@ -51,4 +56,24 @@ export function install(app) {
 
   // For debugging and the gallery: the model and switches.
   app.mapArt = { model, on, layers };
+}
+
+let tradeLg = null;
+function tradeLegend(show) {
+  if (!tradeLg) {
+    if (!show) return;
+    const line = (w) => `<svg width="46" height="12" viewBox="0 0 46 12" aria-hidden="true" style="flex:none">
+      <line x1="3" y1="6" x2="43" y2="6" stroke="rgba(250,241,214,.9)" stroke-width="${w * 1.5 + 2}" stroke-linecap="round"/>
+      <line x1="3" y1="6" x2="43" y2="6" stroke="#d2402f" stroke-width="${w}" stroke-dasharray="${3.2 * w} ${0.9 * w}"/></svg>`;
+    tradeLg = document.createElement("div");
+    tradeLg.className = "panel legend omi-legend";
+    tradeLg.setAttribute("role", "group");
+    tradeLg.setAttribute("aria-label", "Legenda delle rotte commerciali");
+    tradeLg.innerHTML = `<div class="omi-lg-t"><b>Rotte commerciali</b> <span>merci su rotaia tra regioni</span></div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:10.5px">${line(1.6)}<span>meno tonnellate</span>${line(4.4)}<span>più tonnellate</span></div>
+      <div class="omi-lg-s">I maggiori flussi di merci su rotaia tra regioni (Eurostat, 2020): lo spessore segue le tonnellate. Passa su una linea per le tonnellate della coppia.</div>`;
+    (document.getElementById("lens-area") || document.body).prepend(tradeLg);
+  }
+  if (tradeLg.hidden === !show) return;
+  tradeLg.hidden = !show;
 }

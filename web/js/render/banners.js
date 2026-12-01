@@ -14,7 +14,9 @@
 // De-cluttering: the selected and hovered cities go first, then cities by population, down to a population floor
 // that falls with zoom and a count budget that scales with the screen area. Only the biggest few cities in view
 // (plus the selected and hovered ones) get the yield tier. Plates keep a margin from each other, so they never sit
-// edge to edge. state.bannerFocus fades every other banner (see drawBanners).
+// edge to edge. A city with no free spot may move one neighbour's plate to another spot; when it is still dropped,
+// smaller cities within one and a half plate widths of it are dropped too, so a small town never reads as the
+// place that matters there. state.bannerFocus fades every other banner (see drawBanners).
 //
 // Each banner is painted once into an offscreen sprite (per city, layout, selection and device scale) and then
 // blitted, so panning costs one drawImage per banner.
@@ -24,7 +26,7 @@ import { compact, popShort } from "../ext/cityView/fmt.js"; // format.js plus a 
 import { isCapital } from "../world.js";
 import { cityIsDot } from "./art/city.js";
 import { popScale } from "./popScale.js";
-import { placeOrder, placeWeight } from "./capoluoghi.js";
+import { isCapoluogo, placeOrder, placeWeight } from "./capoluoghi.js";
 
 const SERIF = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
 const SANS = "-apple-system, system-ui, sans-serif";
@@ -53,6 +55,12 @@ const TIER_AREA = 250000; // ...and one per this many square px of screen, so a 
 const GAP_X = 5, GAP_Y = 4; // collision margin on each side, so placed plates stay 10px / 8px apart
 const EDGE = 8; // plates of on-screen cities stay this far inside the screen edges
 const FOCUS_FADE = 0.35; // alpha of the other banners while state.bannerFocus is set
+// Plate spots in order of preference, [side, below]: above the city (centred, slid left, slid right), then under it.
+const SPOTS = [[0, false], [-1, false], [1, false], [0, true], [-1, true], [1, true]];
+// A dropped city hides the cities within 1.5 plate widths that weigh under 1/SHADOW of it, capoluoghi only under
+// 1/SHADOW_CAPOLUOGO: a lower bar for them would empty whole regions (in the Po valley one dropped capoluogo would
+// take the next five with it).
+const SHADOW = 2, SHADOW_CAPOLUOGO = 4;
 
 // Frame metals: [top, middle, bottom]
 const BRONZE = ["#ecd08a", "#a8833f", "#4f3a1b"];
@@ -155,7 +163,7 @@ function measure(ctx, city, yields, nation, L) {
     return { yd, t, w: ctx.measureText(t).width };
   });
   const yieldsW = parts.reduce((a, p) => a + L.yieldIcon + 2 + p.w + L.yieldGap, 0) - L.yieldGap;
-  const growthTxt = growth == null ? "" : `${growth >= 0 ? "+" : "−"}${Math.abs(growth * 100).toFixed(1)}%`;
+  const growthTxt = growth == null ? "" : `${growth >= 0 ? "+" : "−"}${Math.abs(growth * 100).toFixed(1).replace(".", ",")}%`;
   const growthW = growthTxt ? ctx.measureText(growthTxt).width : 0;
   ctx.restore();
   const spec = specialty(city, nation);
@@ -608,8 +616,61 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
   // Horizontal room for plates: the screen, or state.bannerBounds {x0, x1} (css px) beside an open dock.
   const bx0 = state.bannerBounds?.x0 ?? 0, bx1 = state.bannerBounds?.x1 ?? cam.w;
   const badges = state.cityBadges || null; // Map id → {label, color}: the city-type tab on tiered banners
-  const blocked = (r) => placed.some((p) => r.x < p.x + p.w && p.x < r.x + r.w && r.y < p.y + p.h && p.y < r.y + r.h);
+  const hit = (r, p) => r.x < p.x + p.w && p.x < r.x + r.w && r.y < p.y + p.h && p.y < r.y + r.h;
+  const blocked = (r, skip = null) => placed.some((e) => e !== skip && hit(r, e.rect));
+  const rejected = []; // on-screen cities dropped for want of room: {sx, sy, reach, wt}
   let shown = 0, tiers = 0;
+
+  // Where the plate of entry e stands at `spot` ([side, below]): side -1 / +1 slides it beside the city, below hangs
+  // it under the city (the last resort). Sets e.x, e.y, e.ptr, e.rect when `apply`, and returns the collision rect.
+  const layout = (e, [side, below], apply = true) => {
+    const { sx, sy, width, height, tab } = e;
+    let x = Math.round(sx - width / 2 + side * (width / 2 - 12));
+    // A city near the screen edge keeps its whole plate on screen; the pointer still aims at the city.
+    let ptr = side ? Math.round(sx - x) : null;
+    if (sx >= bx0 - 24 && sx <= bx1 + 24 && bx1 - bx0 > width + 16) {
+      const cx = Math.max(bx0 + EDGE, Math.min(bx1 - EDGE - width, x));
+      if (cx !== x) {
+        x = cx;
+        ptr = Math.round(Math.max(9, Math.min(width - 9, sx - x))); // at the plate's end when the city is just off screen
+      }
+    }
+    let y, rect;
+    if (below) {
+      y = Math.round(sy + Math.max(5, Rpx * 0.45)) + POINTER;
+      rect = { x: x - GAP_X, y: y - POINTER - GAP_Y, w: width + 2 * GAP_X, h: height + POINTER + 2 * GAP_Y };
+    } else {
+      // Full city tiles (towers, the capitol dome) stand taller than a dot: lift the plate clear of them.
+      y = Math.round(sy - Math.max(10, Rpx * (cityIsDot(e.city, Rpx) ? 0.55 : 0.75)) - height);
+      rect = { x: x - GAP_X, y: y - GAP_Y - tab, w: width + 2 * GAP_X, h: height + POINTER + 2 * GAP_Y + tab };
+    }
+    if (apply) Object.assign(e, { x, y, ptr, rect, below });
+    return rect;
+  };
+  const size = (e, tiered) => {
+    e.tiered = tiered;
+    e.width = Math.ceil(tiered ? Math.max(e.m.plateW, e.m.tierW + 12) : e.m.plateW);
+    e.height = L.h + (tiered ? L.yieldH - 2 : 0);
+    e.tab = tiered && e.badge0 ? TAB_H : 0;
+  };
+  const spotsOf = (e) => (e.tiered || e.tab ? SPOTS.slice(0, 3) : SPOTS);
+  // No spot is free: move the one plate in the way of a spot to another spot of its own, if one is free.
+  const repair = (e) => {
+    for (const spot of spotsOf(e)) {
+      const r = layout(e, spot, false);
+      let blocker = null, n = 0;
+      for (const p of placed) if (hit(r, p.rect) && ++n === 1) blocker = p;
+      if (n !== 1 || blocker.pinned) continue;
+      for (const s2 of spotsOf(blocker)) {
+        const r2 = layout(blocker, s2, false);
+        if (hit(r2, r) || blocked(r2, blocker)) continue;
+        layout(blocker, s2);
+        layout(e, spot);
+        return true;
+      }
+    }
+    return false;
+  };
 
   for (let k = sel ? -1 : 0; k < cities.length; k++) {
     const pinned = k < 0; // the selected city goes first, whatever its size
@@ -621,64 +682,42 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
     if (city.cell == null) continue;
     const [sx, sy] = cam.toScreen(grid.cx(city.cell), grid.cy(city.cell));
     if (sx < -200 || sy < -80 || sx > cam.w + 200 || sy > cam.h + 100) continue;
+    // A heavier city nearby found no room: leave its neighbourhood empty rather than label a smaller place there.
+    const wt = placeWeight(city);
+    const shadow = isCapoluogo(city) ? SHADOW_CAPOLUOGO : SHADOW;
+    const near = (r) => r.wt >= wt * shadow && Math.hypot(sx - r.sx, sy - r.sy) < r.reach;
+    if (!pinned && rejected.some(near)) continue;
 
     const focused = focus == null || inFocus(focus, city, sel);
     const m = measure(ctx, city, yields, nation, L);
     // the yield tier: the selected and hovered cities, then the biggest few in view (or the focus cities)
     const tierOk = pinned || city === hov || (focus != null ? focused : tiers < tierMax);
-    let tiered = showYields && m.parts.length > 0 && tierOk;
-    const badge0 = badges && showYields ? badgeFor(badges, city) : null;
-    let width, height, x, y, rect, ptr, tab;
-    let below = false; // the plate hung under the city, the last resort before dropping it
-    let side = 0; // -1 / +1: the plate slid to one side of the city, tried when the centred plate collides
-    const layout = () => {
-      width = Math.ceil(tiered ? Math.max(m.plateW, m.tierW + 12) : m.plateW);
-      height = L.h + (tiered ? L.yieldH - 2 : 0);
-      x = Math.round(sx - width / 2 + side * (width / 2 - 12));
-      // A city near the screen edge keeps its whole plate on screen; the pointer still aims at the city.
-      ptr = side ? Math.round(sx - x) : null;
-      if (sx >= bx0 - 24 && sx <= bx1 + 24 && bx1 - bx0 > width + 16) {
-        const cx = Math.max(bx0 + EDGE, Math.min(bx1 - EDGE - width, x));
-        if (cx !== x) {
-          x = cx;
-          ptr = Math.round(Math.max(9, Math.min(width - 9, sx - x))); // at the plate's end when the city is just off screen
-        }
-      }
-      // Full city tiles (towers, the capitol dome) stand taller than a dot: lift the plate clear of them.
-      y = Math.round(sy - Math.max(10, Rpx * (cityIsDot(city, Rpx) ? 0.55 : 0.75)) - height);
-      tab = tiered && badge0 ? TAB_H : 0;
-      rect = { x: x - GAP_X, y: y - GAP_Y - tab, w: width + 2 * GAP_X, h: height + POINTER + 2 * GAP_Y + tab };
-      if (below) {
-        y = Math.round(sy + Math.max(5, Rpx * 0.45)) + POINTER;
-        rect = { x: x - GAP_X, y: y - POINTER - GAP_Y, w: width + 2 * GAP_X, h: height + POINTER + 2 * GAP_Y };
-      }
-    };
-    layout();
-    if (blocked(rect) && tiered) {
-      tiered = false; // no room for the yield row: try the one-line plate
-      layout();
+    const e = { city, pinned, focused, sx, sy, m, badge0: badges && showYields ? badgeFor(badges, city) : null };
+    size(e, showYields && m.parts.length > 0 && tierOk);
+    if (e.tiered && blocked(layout(e, SPOTS[0], false))) size(e, false); // no room for the yield row: one-line plate
+    // Dense regions (the Po valley, Puglia): a neighbour's plate is in the way, so try beside and under the city,
+    // then make room by moving a neighbour's plate, before giving up.
+    const spot = spotsOf(e).find((s) => !blocked(layout(e, s, false)));
+    if (spot) layout(e, spot);
+    else if (pinned || !repair(e)) {
+      if (sx > 0 && sx < cam.w && sy > 0 && sy < cam.h) rejected.push({ sx, sy, reach: e.width * 1.5, wt });
+      continue;
     }
-    // Dense regions (the Po valley, Puglia): a neighbour's plate is in the way, so try beside the city before giving up.
-    for (const [s2, b2] of [[-1, false], [1, false], [0, true], [-1, true], [1, true]]) {
-      if (!blocked(rect)) break;
-      if (b2 && (tiered || tab)) break;
-      side = s2;
-      below = b2;
-      layout();
-    }
-    if (blocked(rect)) continue;
-    placed.push(rect);
-    const onScreen = x + width > 0 && x < cam.w && y + height > 0 && y < cam.h;
+    placed.push(e);
+    const onScreen = e.x + e.width > 0 && e.x < cam.w && e.y + e.height > 0 && e.y < cam.h;
     if (!pinned && onScreen) {
       shown++;
-      if (tiered && city !== hov) tiers++;
+      if (e.tiered && city !== hov) tiers++;
     }
+  }
 
+  for (const e of placed) {
+    const { city, focused, m, tiered, width, height, x, y, ptr, below, tab } = e;
     const col = w.stateColor[w.raw.owner[city.cell]] || [190, 190, 190];
     const selected = sel === city;
     const dimmed = !selected && w.dim && w.dim[city.cell];
     const alpha = Math.min(focused || city === hov ? 1 : FOCUS_FADE, dimmed ? 0.5 : 1);
-    const badge = tab ? badge0 : null;
+    const badge = tab ? e.badge0 : null;
     const flags = { selected, showYields: tiered, ptr, badge, below };
     const key = `${city.id}|${L.name}|${tiered ? 1 : 0}|${selected ? 1 : 0}|${scale}|${col.join(",")}|${width}|${ptr ?? ""}|${below ? 1 : 0}|${badge ? `${badge.label}|${badge.color}` : ""}`;
     const sp = bannerSprite(key, m, L, col, width, height, scale, flags);

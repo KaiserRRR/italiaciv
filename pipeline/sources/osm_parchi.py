@@ -12,7 +12,7 @@ import re
 
 from ..core import overpass
 from ..core.osm import element_rings, simplify
-from ..core.source import Source, SourceInfo
+from ..core.source import Source, SourceInfo, it_date
 
 FILE = "parchi_nazionali.json"
 QUERY = """[out:json][timeout:300];
@@ -92,6 +92,6 @@ class OsmParchi(Source):
         missing = sorted(set(OFFICIAL) - set(parks))
         print(f"    {len(out)} of {len(OFFICIAL)} listed national parks with an OSM boundary"
               + (f"; not found: {missing}" if missing else ""))
-        return {"vintage": f"OpenStreetMap, {doc.get('osm3s', {}).get('timestamp_osm_base', '')[:10]}",
+        return {"vintage": f"OpenStreetMap, {it_date(doc.get('osm3s', {}).get('timestamp_osm_base', ''))}",
                 "_files": [FILE], "euap_wfs": EUAP_WFS,
                 "listed": len(OFFICIAL), "missing": missing, "parks": out}

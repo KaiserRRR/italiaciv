@@ -1,4 +1,4 @@
-// Keyboard & mouse cheat-sheet.
+// Controls cheat-sheet: keyboard and mouse on computers, gestures on touch screens.
 import { icon } from "../ui/icon.js";
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
@@ -13,7 +13,7 @@ const ROWS = [
     [["Minimappa"], "Clicca o trascina per saltare"],
   ]],
   ["Esplorare", [
-    [["Clic su città"], "Apri la città"],
+    [["Clic su città"], "Seleziona la città (di nuovo: vista città)"],
     [["Clic sulla terra"], "Apri la regione"],
     [["/", `${MOD} K`], "Cerca città e regioni"],
     [["L", "Shift L"], "Lente successiva / precedente"],
@@ -26,15 +26,43 @@ const ROWS = [
   ]],
 ];
 
+const TOUCH_ROWS = [
+  ["Muoversi", [
+    [["Trascina con un dito"], "Sposta la mappa"],
+    [["Pizzica con due dita"], "Ingrandisci e rimpicciolisci"],
+    [["Tocca due volte"], "Ingrandisci un punto"],
+    [["Minimappa"], "Tocca o trascina per saltare"],
+  ]],
+  ["Esplorare", [
+    [["Tocca una città"], "Seleziona la città (di nuovo: vista città)"],
+    [["Tocca la terra"], "Apri la regione"],
+    [["Cerca"], "Cerca città e regioni dalla barra in alto"],
+    [["Lenti"], "Scegline una dalla barra in basso"],
+    [["Legenda"], "Trascina sulla scala per vedere solo quell'intervallo, tocca per tornare a tutto"],
+  ]],
+  ["Pannelli", [
+    [["?"], "Questo aiuto"],
+    [["Trascina in giù"], "Chiude il pannello in basso"],
+  ]],
+];
+
+const isTouch = () => matchMedia("(pointer: coarse)").matches || matchMedia("(max-width: 700px)").matches;
+
 export function initHelp() {
   const modal = document.getElementById("help");
   if (!modal) return { open() {}, close() {}, get isOpen() { return false; } };
   const card = modal.querySelector(".help-card");
   let restore = null;
-  card.innerHTML = `
+  let shown = null;
+  // Rendered on open: a tablet and a phone turned sideways can switch between the two lists.
+  const render = () => {
+    const touch = isTouch();
+    if (shown === touch) return;
+    shown = touch;
+    card.innerHTML = `
     <button class="icon-btn help-close" data-close aria-label="Chiudi l'aiuto">${icon("close", "✕", { size: 13 })}</button>
     <h2 id="help-title">${icon("help", "?", { size: 22 })}<span>Comandi</span></h2>
-    <div class="help-cols">${ROWS.map(([title, rows]) => `
+    <div class="help-cols">${(touch ? TOUCH_ROWS : ROWS).map(([title, rows]) => `
       <section><h3>${title}</h3>${rows.map(([keys, what]) => `
         <div class="help-row"><span class="keys">${keys.map((k) => `<kbd>${k}</kbd>`).join("")}</span><span>${what}</span></div>`).join("")}
       </section>`).join("")}</div>
@@ -43,6 +71,8 @@ export function initHelp() {
       Un progetto di <a href="https://www.linkedin.com/in/robertoruggeri/" target="_blank" rel="noopener">Roberto Ruggeri</a>. Nasce da <a href="https://karpathy.ai/usaciv/" target="_blank" rel="noopener">usaciv</a> di Andrej Karpathy (licenza MIT) e lo estende.
       Il codice è aperto: <a href="https://github.com/KaiserRRR/italiaciv/issues/new" target="_blank" rel="noopener">segnala un errore</a> o
       <a href="https://github.com/KaiserRRR/italiaciv" target="_blank" rel="noopener">contribuisci su GitHub</a>.</p>`;
+  };
+  render();
 
   const close = () => {
     if (modal.hidden) return;
@@ -63,6 +93,7 @@ export function initHelp() {
     open() {
       if (!modal.hidden) return;
       restore = document.activeElement;
+      render();
       modal.hidden = false;
       card.querySelector("[data-close]").focus();
     },

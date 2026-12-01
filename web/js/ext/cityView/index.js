@@ -1,7 +1,7 @@
 // City View: a Civ-style city screen as an app mode ("city").
 //
-//   * Clicking a city on the map opens it directly; the quick city panel (search, reports, state lists) gets an
-//     "Open City View" button. Esc or the ✕ leaves it and flies back to the camera from before.
+//   * Clicking a city on the map selects it (the quick city panel, as search does); clicking it again, or the panel's
+//     "Open City View" button, opens the view. Esc or the ✕ leaves it and flies back to the camera from before.
 //   * URL: #city=<id>&view=city round-trips (the "view" hash key); Back leaves the view.
 //   * Map: the metro footprint is outlined in its state colour with a glow, the rest is dimmed; each hex shows
 //     estimated residents and its main land use; the metro's resource sites are labelled; its real districts
@@ -298,9 +298,17 @@ export async function install(app) {
   let hoverCity = null;
   app.on("hover", (h) => { hoverCity = h?.city || null; });
   const tipObserver = new MutationObserver(() => {
-    if (app.mode !== MODE || !cv.city) return;
     const tip = document.getElementById("tooltip");
     if (!tip) return;
+    if (app.mode !== MODE) {
+      // Outside the view, a click on the city already selected opens its City View.
+      if (app.mode || !hoverCity || hoverCity !== app.state.selectedCity) return;
+      for (const s of tip.querySelectorAll("span.muted")) {
+        if (s.textContent === "Clicca per aprire la città") s.textContent = "Clicca di nuovo per la vista città";
+      }
+      return;
+    }
+    if (!cv.city) return;
     for (const s of tip.querySelectorAll("span.muted")) {
       if (s.textContent !== "Clicca per aprire la città" && s.textContent !== "Click to open the city") continue;
       if (hoverCity === cv.city) {
@@ -312,6 +320,9 @@ export async function install(app) {
       }
     }
   });
+
+  const tipEl = document.getElementById("tooltip");
+  if (tipEl) tipObserver.observe(tipEl, { childList: true, subtree: true, characterData: true });
 
   // --- the mode ---------------------------------------------------------------------------------------------------
   function leave(restoreCam) {
@@ -342,8 +353,6 @@ export async function install(app) {
         show(city);
       }
       startAnim();
-      const tip = document.getElementById("tooltip");
-      if (tip) tipObserver.observe(tip, { childList: true, subtree: true, characterData: true });
     },
     exit() {
       cv.exiting = true;
@@ -354,7 +363,6 @@ export async function install(app) {
         cv.model = null;
         layer.set(null);
         banners.set(null);
-        tipObserver.disconnect();
         if (cv.dock) {
           cv.dock.classList.remove("cv-dock");
           cv.dock.onscroll = null;
@@ -403,7 +411,8 @@ export async function install(app) {
   app.on("mapclick", (e) => {
     if (app.mode && app.mode !== MODE) return false; // another extension's mode owns the clicks
     if (app.mode !== MODE) {
-      if (e.city) {
+      // The first click selects the city (the quick panel, as search does); a click on the selected city opens it.
+      if (e.city && e.city === app.state.selectedCity && app.panels.element && !app.panels.element.hidden) {
         openCityView(e.city);
         return true;
       }

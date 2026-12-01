@@ -19,6 +19,12 @@ from . import fetch
 from .paths import RAW
 
 
+def it_date(iso: str) -> str:
+    """'2026-11-27' (or a longer ISO timestamp) -> '27/11/2026', for dates written into sentences the site shows."""
+    y, m, d = (iso or "")[:10].split("-") if len(iso or "") >= 10 else ("", "", "")
+    return f"{d}/{m}/{y}" if y else ""
+
+
 @dataclass(frozen=True)
 class SourceInfo:
     id: str

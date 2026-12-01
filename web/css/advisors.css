@@ -400,3 +400,13 @@ body.adv-tip-on #tooltip { display: none !important; }
 .adv-olist li { margin: 2px 0; }
 .adv-olist b { font-weight: 600; color: var(--ink); }
 .adv-cols-chart svg { height: 110px; }
+
+/* Phones: ten 40px tabs never fit one row beside the council button and the close button, so they sit in two rows
+   of five, all in sight and none under the close button. */
+@media (max-width: 700px) {
+  .adv-head { gap: 6px; padding-left: 8px; padding-right: 8px; }
+  .adv-head .adv-council-btn { width: 40px; height: 40px; justify-content: center; padding: 0; }
+  .adv-head .adv-tabs { display: grid; grid-template-columns: repeat(5, 40px); gap: 2px; justify-content: center; overflow: visible; padding: 0; }
+  .adv-head .adv-tabs button { width: 40px; height: 40px; }
+  .adv-head .adv-tabs button .adv-emblem { width: 32px; height: 32px; }
+}

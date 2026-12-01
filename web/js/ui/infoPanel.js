@@ -53,7 +53,7 @@ export function amenities(o, n) {
     ["l-poverty", "🥣", "Persone in famiglie a basso reddito", o.low_income, n.low_income, (x) => pct(x), false],
     ["l-home", "🏠", "Valore delle case (OMI 2026)", o.home_value, n.home_value, perM2, null],
     ["l-homeownership", "🔑", "Affitto al mese (OMI 2026)", o.median_rent, n.median_rent, rentM2, false],
-    ["l-degrees", "🎓", "Laureati 25-64", o.graduates, n.graduates, (x) => pct(x), true],
+    ["l-degrees", "🎓", "Laureati 25-64 (2023)", o.graduates, n.graduates, (x) => pct(x), true],
     ["l-broadband", "📡", "Famiglie raggiunte dalla fibra", o.broadband, n.broadband, (x) => pct(x), true],
     ["l-commute", "🚗", "Tempo per andare al lavoro (2011)", o.commute, n.commute, mins, false],
     ["l-over65", "🧓", "Over 65", o.over65, n.over65, (x) => pct(x), null],
@@ -100,8 +100,18 @@ export const gdpRow = (o) =>
 
 // " · ▲ 3.4% since 2021" from growth / growth_years (cities and states), compared with the U.S. in the tooltip.
 // Empty when growth is missing (null means "not measured", never zero).
+// The change between the growth years, from the yearly series when it has both ends (growth itself is stored rounded
+// to four decimals, so rounding it again to one decimal can differ from the series' own figure), else growth.
+export function exactGrowth(o) {
+  const yrs = Array.isArray(o?.growth_years) && o.growth_years.length === 2 ? o.growth_years : null;
+  const s = o?.pop_series;
+  if (yrs && s && Number.isFinite(s[yrs[0]]) && Number.isFinite(s[yrs[1]]) && s[yrs[0]] > 0) return s[yrs[1]] / s[yrs[0]] - 1;
+  return Number.isFinite(o?.growth) ? o.growth : null;
+}
+
 export function growthSpan(o, n = null) {
   if (!Number.isFinite(o?.growth)) return "";
+  o = { ...o, growth: exactGrowth(o) };
   const yrs = Array.isArray(o.growth_years) && o.growth_years.length === 2 ? o.growth_years : null;
   const p = (g) => `${g >= 0 ? "+" : "−"}${Math.abs(g * 100).toFixed(1).replace(".", ",")}%`;
   const period = yrs ? `${yrs[0]}–${yrs[1]}` : "negli ultimi anni";
@@ -114,7 +124,7 @@ export function growthSpan(o, n = null) {
 }
 
 export const popLine = (o, extra = "") =>
-  `<div class="cp-pop">${icon("pop", "👥", { size: 16 })} <b>${int(o.population)}</b> abitanti${o.employed != null ? ` · ${int(o.employed)} occupati` : ""}${extra}</div>`;
+  `<div class="cp-pop">${icon("pop", "👥", { size: 16 })} <b>${int(o.population)}</b> abitanti${o.employed != null ? ` · <span title="Occupati nel luogo di lavoro (Eurostat, conti regionali)">${int(o.employed)} occupati</span>` : ""}${extra}</div>`;
 
 /**
  * Fill and show the panel.

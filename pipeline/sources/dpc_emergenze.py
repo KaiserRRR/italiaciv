@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from datetime import date
 
-from ..core.source import Source, SourceInfo
+from ..core.source import Source, SourceInfo, it_date
 from ..core.xlsx import excel_date, read_rows
 
 BASE = "https://www.protezionecivile.gov.it/static"
@@ -188,5 +188,5 @@ class DpcEmergenze(Source):
         undated = [o["event"][:60] for o in out if not o["declared"]]
         if undated:
             print(f"    {len(undated)} without a readable declaration date: {undated[:3]}")
-        return {"vintage": f"DPC, tabelle degli stati di emergenza (edizione marzo 2026), scaricate il {retrieved}",
+        return {"vintage": f"DPC, tabelle degli stati di emergenza (edizione marzo 2026), scaricate il {it_date(retrieved)}",
                 "_files": list(FILES), "as_of": retrieved, "table_date": TABLE_DATE, "emergencies": out}

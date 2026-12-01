@@ -12,7 +12,7 @@ import { compact } from "./fmt.js";
 import { CATEGORY_COLOR, figureCanvas, loadPainter } from "./figures.js";
 
 const ROWS = [
-  { id: "workforce", title: "Lavoro", sub: "per professione", noun: ["occupato", "occupati"], art: "gli occupati", n: null },
+  { id: "workforce", title: "Lavoro", sub: "per professione", noun: ["occupato", "occupati"], art: "gli occupati", n: null, totalNoun: "residenti occupati" },
   { id: "age", title: "Generazioni", sub: "per età", noun: ["residente", "residenti"], art: "i residenti", n: null },
   { id: "commute", title: "Spostamenti", sub: "come i pendolari vanno al lavoro", noun: ["pendolare", "pendolari"], art: "i pendolari", n: null },
   { id: "education", title: "Istruzione", sub: "residenti di 25-64 anni", noun: ["adulto", "adulti 25-64"], art: "gli adulti di 25-64 anni", n: 10 },
@@ -137,6 +137,8 @@ export function citizensHtml(m, data) {
   // Headline: median age, degrees, foreign-born, and the "great person" call-out (the strongest specialist).
   const med = row0.age?.median, usMed = nat.age?.median;
   const ba = row0.education?.bachelors_plus, usBa = nat.education?.bachelors_plus;
+  // The pipeline falls back to the 2023 comune indicators (no master's split) where the 2024 census is missing.
+  const eduCensus = !!row0.education?.counts && "graduate" in row0.education.counts;
   const fb = row0.nativity?.foreign_born ?? row0.nativity?.shares?.foreign_born;
   const usFb = nat.nativity?.foreign_born ?? nat.nativity?.shares?.foreign_born;
   const chip = (v, us, fmt, lbl, tip) => (v == null ? "" : `<div class="cv-cz-chip" title="${esc(tip)}"><b>${fmt(v)}</b><span>${esc(lbl)}</span>${us != null ? `<small>Italia ${fmt(us)}</small>` : ""}</div>`);
@@ -181,7 +183,7 @@ export function citizensHtml(m, data) {
       const s = nat[rd.id].shares[k] || 0;
       return s > 0 ? `<i style="flex:${s};background:${esc(CATEGORY_COLOR[rd.id]?.[k] || "#888")}" title="${esc(SHORT[rd.id]?.[k] || k)}: ${pct(s, 1)} in Italia"></i>` : "";
     }).join("")}</div></div>` : "";
-    const cap = `Ogni figura ≈ ${compact(per)} ${rd.noun[1]} · ${compact(row.total)} in tutto${rd.n && !row.figures ? " · arrotondato qui" : ""}`;
+    const cap = `Ogni figura ≈ ${compact(per)} ${rd.noun[1]} · ${compact(row.total)}${rd.totalNoun ? ` ${rd.totalNoun}` : ""} in tutto${rd.n && !row.figures ? " · arrotondato qui" : ""}`;
     const extra = rd.id === "age" && med != null ? ` · età mediana ${num(med, 1)}${usMed != null ? ` (Italia ${num(usMed, 1)})` : ""}` : "";
     return `<div class="cv-cz-row" data-row="${rd.id}" style="--n:${n}">${head}
       <div class="cv-figs" role="group" aria-label="${esc(rd.title)}: ${keys.filter((k) => figs[k]).map((k) => `${figs[k]} su ${n} ${SHORT[rd.id]?.[k] || k}`).join(", ")}">${cells.join("")}</div>
@@ -196,7 +198,9 @@ export function citizensHtml(m, data) {
   return `
     <div class="cv-cz-top">
       ${chip(med, usMed, (v) => num(v, 1), "età mediana", "Età mediana dei residenti (ISTAT, 1° gennaio)")}
-      ${chip(ba, usBa, (v) => pct(v, 0), "laureati", "Residenti di 25-64 anni con una laurea o un titolo superiore (indicatori comunali ISTAT)")}
+      ${chip(ba, usBa, (v) => pct(v, 0), `laureati 25-64, ${eduCensus ? 2024 : 2023}`, eduCensus
+        ? "Residenti di 25-64 anni con una laurea o un titolo superiore (ISTAT, censimento permanente 2024). Il pannello della città usa gli indicatori comunali ISTAT 2023, per questo il valore può differire di poco."
+        : "Residenti di 25-64 anni con una laurea o un titolo superiore (indicatori comunali ISTAT 2023).")}
       ${chip(fb, usFb, (v) => pct(v, 0), "nati all'estero", "Residenti nati in un altro paese (censimento 2021, quota della provincia)")}
     </div>
     ${great}

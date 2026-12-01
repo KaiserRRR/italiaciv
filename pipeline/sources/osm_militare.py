@@ -11,7 +11,7 @@ import json
 
 from ..core import overpass
 from ..core.osm import element_rings, simplify
-from ..core.source import Source, SourceInfo
+from ..core.source import Source, SourceInfo, it_date
 
 FILE = "militare.json"
 KINDS = "airfield|naval_base|barracks|base|training_area|range|danger_area"
@@ -26,7 +26,9 @@ area["ISO3166-1"="IT"][admin_level=2]->.a;
 );
 out geom;"""
 TAGS = ("name", "official_name", "alt_name", "short_name", "operator", "military", "landuse", "military_service",
-        "military:branch", "aeroway", "access", "disused", "abandoned", "historic", "ref:mil", "wikidata", "description")
+        "military:branch", "aeroway", "access", "disused", "abandoned", "historic", "ref:mil", "wikidata", "description",
+        "ruins", "man_made", "amenity", "memorial", "tourism")
+LIFECYCLE = ("disused:", "abandoned:", "historic:", "was:")  # e.g. abandoned:military=barracks
 
 
 class OsmMilitare(Source):
@@ -59,8 +61,9 @@ class OsmMilitare(Source):
                 big = max(rings, key=len)
                 lon = sum(p[0] for p in big[:-1]) / (len(big) - 1)
                 lat = sum(p[1] for p in big[:-1]) / (len(big) - 1)
-            out.append({"osm": f"{el['type'][0]}{el['id']}", "tags": {k: t[k] for k in TAGS if k in t},
+            out.append({"osm": f"{el['type'][0]}{el['id']}",
+                        "tags": {k: v for k, v in t.items() if k in TAGS or k.startswith(LIFECYCLE)},
                         "lon": round(lon, 6), "lat": round(lat, 6), "rings": [simplify(r, 0.0002) for r in rings]})
         print(f"    {len(out)} military objects ({sum(1 for o in out if o['tags'].get('name'))} named)")
-        return {"vintage": f"OpenStreetMap, {doc.get('osm3s', {}).get('timestamp_osm_base', '')[:10]}",
+        return {"vintage": f"OpenStreetMap, {it_date(doc.get('osm3s', {}).get('timestamp_osm_base', ''))}",
                 "_files": [FILE], "objects": out}

@@ -8,6 +8,9 @@
 import { esc } from "../../format.js";
 import { css, rampColor } from "../../color.js";
 import { RAMP, FASCIA, mid, n0, title, shortName } from "../quartieri/names.js";
+import { drawBanners } from "../../render/banners.js";
+import { drawPlaque } from "../../render/art/sites.js";
+import { siteSize } from "./model.js";
 
 // Colours follow the national distribution of zone prices (quantile breaks), so the cheap South and the dear North
 // both show their differences; QB = the breaks, set when the data loads.
@@ -124,6 +127,40 @@ export function makeOmiLayers(app, on) {
       app.fitBounds(b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad, { ms: 650 });
     },
   };
+  // The city banners are drawn over this cached layer every frame, so a price label under one would be hidden. Lay
+  // them out for the live camera, as main.js will, in a 1×1 canvas (bannerFocus.js does the same), and return their
+  // boxes in this canvas's css px. Share images and the idle warm-up of other zooms get none.
+  const probe = document.createElement("canvas");
+  probe.width = probe.height = 1;
+  const pctx = probe.getContext("2d");
+  const bannerBoxes = (o) => {
+    const cam = app.cam;
+    if (o.snapshot || !cam?.view || !app.state || Math.abs(cam.scale / o.s - 1) > 1e-3) return [];
+    pctx.setTransform(o.dpr || 1, 0, 0, o.dpr || 1, 0, 0);
+    const hits = drawBanners(pctx, cam, app.w, app.state, app.data?.nation?.yields || [], app.data?.nation);
+    const v = cam.view();
+    const [ox, oy] = o.toScreen(v.x0, v.y0);
+    return hits.map((h) => [h.x + ox - 4, h.y + oy - 8, h.x + ox + h.w + 4, h.y + oy + h.h + 8]); // + the pointer
+  };
+  // The ports, airports, forts and wonders drawn under this layer (layers.js, via app.mapArt), and the name plates
+  // of the forts and wonders (same spot and size as layers.js plaques()), in css px: the labels keep off them.
+  const siteBoxes = (ctx, vp, o) => {
+    const out = [];
+    const scale = Math.min(1.2, 0.85 + o.Rpx / 200), pad = 90 / vp.s;
+    for (const l of app.mapArt?.layers || []) {
+      if (!["hubs", "forts", "wonders"].includes(l.id) || typeof l.list !== "function" || (l.visible && !l.visible())) continue;
+      for (const it of l.list(o.Rpx)) {
+        if (it.x < vp.x0 - pad || it.x > vp.x1 + pad || it.y < vp.y0 - pad || it.y > vp.y1 + pad) continue;
+        const [sx, sy] = o.toScreen(it.x, it.y);
+        const size = siteSize(it, o.Rpx);
+        out.push([sx - size / 2, sy - size / 2, sx + size / 2, sy + size / 2]);
+        const plate = l.id === "wonders" || (l.id === "forts" && o.Rpx >= 60 && it.tier === "major");
+        const text = plate ? it.data?.short || it.data?.name : "";
+        if (text) out.push(drawPlaque(ctx, text, sx, sy + size * 0.42, { scale, measureOnly: true }));
+      }
+    }
+    return out;
+  };
   const view = (vp) => st.zones.filter((q) => q.bbox[2] > vp.x0 && q.bbox[0] < vp.x1 && q.bbox[3] > vp.y0 && q.bbox[1] < vp.y1);
   const commune = (code) => st.data?.names?.[code] || null;
 
@@ -223,9 +260,10 @@ export function makeOmiLayers(app, on) {
       }
       if (o.Rpx < LABEL_MIN_RPX) return;
       const fs = Math.round(Math.max(10, Math.min(12, o.Rpx * 0.14)));
-      const H = fs + 8, placed = [];
+      const H = fs + 8;
       const W = (vp.x1 - vp.x0) * s, Hs = (vp.y1 - vp.y0) * s;
       o.screen();
+      const placed = [...bannerBoxes(o), ...siteBoxes(ctx, vp, o)];
       ctx.font = `700 ${fs}px system-ui, sans-serif`;
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";

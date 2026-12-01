@@ -18,6 +18,7 @@ const weight = new Map([...PROVINCIA.map((n) => [n, W_PROVINCIA]), ...REGIONE.ma
 
 export const CAPOLUOGHI = { REGIONE, PROVINCIA };
 export const placeWeight = (city) => (city.population || 0) * (weight.get(city.name) || 1);
+export const isCapoluogo = (city) => weight.has(city.name);
 
 const cache = new WeakMap();
 /** The cities in placing order (capoluoghi weighted up), cached per cities array. */

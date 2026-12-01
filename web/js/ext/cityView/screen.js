@@ -11,6 +11,7 @@ import { sparkline, meter, bar } from "./charts.js";
 import { popSeries, rankCount, resourceValue, LAND } from "./model.js";
 import { citizensHtml, mountCitizens } from "./citizens.js";
 import { badgeHtml, cityDistricts, districtsHtml } from "./districts.js";
+import { exactGrowth } from "../../ui/infoPanel.js";
 
 const TABS = [
   ["citizens", "Cittadini", "pop"],
@@ -56,7 +57,7 @@ function header(m) {
   const chips = m.states.map((s) => (s.index >= 0
     ? `<button class="chip" data-state="${s.index}" title="Apri ${esc(s.name)}">${esc(s.abbr)}</button>`
     : `<span class="chip">${esc(s.abbr)}</span>`)).join("");
-  const g = Number.isFinite(c.growth) ? c.growth : null;
+  const g = exactGrowth(c);
   const yrs = Array.isArray(c.growth_years) ? c.growth_years : null;
   const growth = g == null ? "" : `<span class="cv-growth ${g >= 0 ? "good" : "bad"}" title="Variazione dei residenti ${yrs ? `${yrs[0]}–${yrs[1]}` : ""} (ISTAT, al 1° gennaio). Italia: ${signed(n.growth)}">${g >= 0 ? "▲" : "▼"} ${num(Math.abs(g * 100), 1)}%${yrs ? ` <small>dal ${yrs[0]}</small>` : ""}</span>`;
   const perCap = c.gdp != null && c.population ? c.gdp / c.population : null;
@@ -131,7 +132,7 @@ function citizens(m) {
       <p class="cv-note">Residenti al 1° gennaio (ISTAT), nei confini di oggi del sistema locale del lavoro.</p>
     </div>
     <div class="cv-stats">
-      ${row("pop", "👥", "Occupati", c.employed, null, int, null, c.population, empSub, usEmpShare != null ? usEmpShare * c.population : null)}
+      ${row("pop", "👥", "Occupati nel luogo di lavoro", c.employed, null, int, null, c.population, empSub, usEmpShare != null ? usEmpShare * c.population : null)}
       ${row("unemployment", "😐", "Disoccupazione", c.unemployment, n.unemployment, (x) => pct(x), "low")}
       ${row("unemployment", "💼", "Tasso di occupazione 25-64", c.employment_rate, n.employment_rate, (x) => pct(x), "high", 1)}
       ${row("l-income-eur", "💶", "Reddito per contribuente", c.median_income, n.median_income, dollars, "high")}
@@ -149,7 +150,7 @@ function tileLegend(m) {
   const counts = new Map();
   for (const t of m.tiles) if (t.land) counts.set(t.land.key, (counts.get(t.land.key) || 0) + 1);
   return `<div class="cv-tl">${LAND.filter((g) => counts.has(g.key)).map((g) =>
-    `<span class="cv-tl-i"><i style="background:${esc(m.landColor(g.key))}"></i>${esc(g.label)} <small>${counts.get(g.key)}</small></span>`).join("")}</div>`;
+    `<span class="cv-tl-i"><i style="background:${esc(m.landColor(g.key))}"></i>${esc(g.label)} <small>${counts.get(g.key)} esagon${counts.get(g.key) === 1 ? "o" : "i"}</small></span>`).join("")}</div>`;
 }
 
 export function countiesTable(m, data) {
@@ -284,7 +285,7 @@ function workforce(m) {
   return `
   <section class="cv-sec" id="cv-workforce" data-sec="workforce" aria-labelledby="cv-h-workforce">
     <h3 id="cv-h-workforce">${icon("y-production", "⚙️", { size: 15 })}Lavoro</h3>
-    <p class="cv-lead">${/^(8|11(\.|$))/.test(int(m.city.employed)) ? "Gli" : "I"} ${int(m.city.employed)} occupati della città, per settore. <span class="cv-lq hi">×N</span> confronta la quota di occupati di un settore con quella italiana.</p>
+    <p class="cv-lead">${/^(8|11(\.|$))/.test(int(m.city.employed)) ? "Gli" : "I"} ${int(m.city.employed)} occupati nel luogo di lavoro della città, per settore. <span class="cv-lq hi">×N</span> confronta la quota di occupati di un settore con quella italiana.</p>
     <div class="cv-blds">${cards || `<p class="muted cv-note">Nessun dato sui settori.</p>`}</div>
     <p class="cv-note">${esc(m.nation.gdp_vintage || m.nation.vintage)}: occupati nel luogo di lavoro, per provincia, ripartiti tra i comuni per abitanti (una stima). I distretti della città sono in Distretti.</p>
   </section>`;
@@ -324,7 +325,7 @@ const COMPARE = {
     ["Popolazione", (c) => c.population, (v) => popShort(v)],
     ["PIL / abitante", (c) => (c.gdp != null && c.population ? c.gdp / c.population : null), money],
     ["Reddito", (c) => c.median_income, money],
-    ["Crescita", (c) => (Number.isFinite(c.growth) ? c.growth : null), (v) => signed(v)],
+    ["Crescita", (c) => exactGrowth(c), (v) => signed(v)],
   ],
   housing: [
     ["Case €/m²", (c) => c.home_value, (v) => int(v)],

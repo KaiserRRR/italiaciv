@@ -28,10 +28,27 @@ function injectCss() {
 export async function install(app) {
   await injectCss();
   const view = createView({
-    onClose: () => app.setMode(null),
+    onClose: () => { flyBack = true; app.setMode(null); },
     onState: () => app.hash.soon(),
   });
   const active = () => app.mode === MODE;
+
+  // Leaving with the button or Esc lands on the comune's city when the map was not already close to it (a direct link
+  // opens over the whole of Italy) or when another comune was chosen inside the view. A URL change (Back) keeps its
+  // own camera.
+  const CITY_SCALE = 0.8; // main.js focusCity
+  let flyBack = false, entered = null;
+  function cityOf(istat) {
+    const cities = app.data.cities || [];
+    return cities.find((c) => c.principal === istat) || cities.find((c) => (c.counties || []).includes(istat)) || null;
+  }
+  function landOnComune(istat) {
+    const city = cityOf(istat);
+    if (!city || city.cell == null) return;
+    if (entered && entered.istat === istat && entered.scale >= CITY_SCALE) return;
+    const g = app.w.grid;
+    app.flyTo(g.cx(city.cell), g.cy(city.cell), Math.max(app.cam.scale, CITY_SCALE), 700);
+  }
 
   // Keys while the view is open: the map underneath must not move or switch lenses. Typing in the view's own search
   // box is left alone; "/" and Ctrl+K focus that box instead of the top bar's.
@@ -62,6 +79,8 @@ export async function install(app) {
 
   app.registerMode(MODE, {
     enter(p) {
+      entered = { istat: p.istat, scale: app.cam.scale };
+      flyBack = false;
       view.show();
       view.load(p.istat, { zona: p.zona, misura: p.misura });
       window.addEventListener("keydown", onKey, true);
@@ -69,9 +88,13 @@ export async function install(app) {
     },
     exit() {
       window.removeEventListener("keydown", onKey, true);
+      const istat = view.state.istat, back = flyBack && !!view.data;
+      flyBack = false;
       view.hide();
+      if (back) landOnComune(istat);
     },
     onEscape() {
+      flyBack = true;
       return false;
     },
   });

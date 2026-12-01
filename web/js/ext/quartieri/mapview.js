@@ -19,7 +19,7 @@ export function createMapView(host, { onPick, onHover }) {
 
   let W = 0, H = 0, dpr = 1;
   let cu = 0.5, cv = 0.5, zoom = 10, minZoom = 3;
-  let zones = [], selected = null, hovered = null, showTiles = true;
+  let zones = [], selected = null, hovered = null, showTiles = true, blank = false;
   let anim = null, raf = 0;
 
   const S = () => 256 * 2 ** zoom;
@@ -62,6 +62,7 @@ export function createMapView(host, { onPick, onHover }) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = "#e8e6e0";
     ctx.fillRect(0, 0, W, H);
+    if (blank) return;
     if (showTiles) tiles.draw(ctx, cu, cv, zoom, W, H);
     const s = S();
     const left = cu - W / 2 / s, right = cu + W / 2 / s, top = cv - H / 2 / s, bottom = cv + H / 2 / s;
@@ -291,6 +292,7 @@ export function createMapView(host, { onPick, onHover }) {
     setZones(list) { zones = list; hovered = null; selected = null; schedule(); },
     setSelected(q) { selected = q; schedule(); },
     setShowTiles(v) { showTiles = !!v; schedule(); },
+    setBlank(v) { blank = !!v; schedule(); },
     fit, flyTo, zoomStep, panBy, zoomFor,
     get zoom() { return zoom; },
     get size() { return [W, H]; },

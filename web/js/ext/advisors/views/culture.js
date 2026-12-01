@@ -301,7 +301,7 @@ export async function mount(ctx) {
           { key: "name", label: "Comune", align: "l", width: "minmax(0,1.6fr)", value: (r) => r.name, html: (r) => `${esc(r.name)} <span class="sub">${esc(r.sub)}</span>` },
           { key: "total", label: "Dichiarati", value: (r) => r.dx[ci.total], text: (r) => int(r.dx[ci.total]), bar: { max: Math.max(...rows.map((r) => r.dx[ci.total] || 0), 1), color: "rgba(207,106,74,.3)" } },
           { key: "top", label: "Soprattutto", align: "l", width: "minmax(0,1fr)", hideBelow: 380, value: (r) => topType(r.dx), text: (r) => { const t = types.find((x) => x.id === topType(r.dx)); return t ? tName(t).split(/[ ,(]/)[0] : "–"; } },
-          { key: "last", label: "Ultima", align: "l", width: "78px", value: (r) => r.dx[ci.last_date], text: (r) => r.dx[ci.last_date] || "–" },
+          { key: "last", label: "Ultima", align: "l", width: "78px", value: (r) => r.dx[ci.last_date], text: (r) => (r.dx[ci.last_date] ? String(r.dx[ci.last_date]).split("-").reverse().join("/") : "–") },
         ],
         sort: { key: "total", dir: "desc" },
         onHover: (r) => link.hover(r ? rowsHighlight(counties, [counties.byKey.get(r.key)]) : null),
@@ -317,12 +317,12 @@ export async function mount(ctx) {
     // The last 12 months.
     const recent = fema.recent || [];
     if (recent.length) {
-      dSec.insertAdjacentHTML("beforeend", `<h4 class="adv-h4">Dichiarati negli ultimi ${Math.round((fema.recent_days || 365) / 30)} mesi (fino al ${esc(fema.as_of || "")})</h4>`);
+      dSec.insertAdjacentHTML("beforeend", `<h4 class="adv-h4">Dichiarati negli ultimi ${Math.round((fema.recent_days || 365) / 30)} mesi (fino al ${esc((fema.as_of || "").split("-").reverse().join("/"))})</h4>`);
       createTable(dSec, {
         caption: "Dichiarazioni recenti", maxHeight: 220, rowKey: (r) => r.disaster,
         rows: recent,
         columns: [
-          { key: "date", label: "Data", align: "l", width: "78px", value: (r) => r.date, text: (r) => r.date },
+          { key: "date", label: "Data", align: "l", width: "78px", value: (r) => r.date, text: (r) => String(r.date || "").split("-").reverse().join("/") },
           { key: "state", label: "Regione", align: "l", width: "44px", value: (r) => r.state, text: (r) => r.state },
           { key: "type", label: "Che cosa", align: "l", width: "minmax(0,1.6fr)", value: (r) => r.title, html: (r) => `<i class="dot" style="background:${DIS_COLOR[r.type] || "#999"}"></i>${esc(titleCase(r.title))}`, tip: (r) => `${DIS_TYPE_IT[r.type] || r.incident_type || ""} · ${titleCase(r.title)}` },
           { key: "areas", label: "Aree", value: (r) => r.areas, text: (r) => (r.statewide ? "tutta la regione" : int(r.areas)), title: "Le aree nominate dalla delibera" },

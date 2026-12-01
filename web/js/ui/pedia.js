@@ -50,7 +50,7 @@ export function initPedia(data) {
       una lente, il codice e le istruzioni sono <a href="https://github.com/KaiserRRR/italiaciv" target="_blank" rel="noopener">su GitHub</a>.</p>
       <h4>Comandi</h4>
       <p>Trascina o frecce / WASD per spostarti · rotella, +/– o doppio clic per lo zoom · clic su una città o su una
-      regione per aprirla · / o Ctrl K per cercare · L per scorrere le lenti · ? per tutti i comandi · Esc per chiudere.</p>
+      regione per selezionarla (un secondo clic sulla città apre la vista città) · / o Ctrl K per cercare · L per scorrere le lenti · ? per tutti i comandi · Esc per chiudere.</p>
       <p>La barra degli indirizzi contiene sempre il link a ciò che stai guardando (lente, selezione e vista): usa
       <i>Condividi</i> per copiarlo o per scaricare un'immagine.</p>`,
     Rese: () => `

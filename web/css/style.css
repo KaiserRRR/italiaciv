@@ -477,30 +477,53 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 
 /* ---------- phones ---------- */
 @media (max-width: 700px) {
-  #topbar { gap: 10px; padding: 0 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  #topbar::-webkit-scrollbar { display: none; }
+  /* Two rows: emblem, search and every button on the first (never scrolled away), the yields on a second row that
+     scrolls sideways on its own. --topbar-h covers both rows plus the bottom border. */
+  :root { --topbar-h: 86px; }
+  #topbar { flex-wrap: wrap; align-content: flex-start; gap: 0 6px; padding: 0 8px; overflow: visible; }
   .brand-text { display: none; }
   .spacer { display: none; }
-  .search { flex: 0 0 160px; min-width: 160px; order: -1; margin-left: 4px; }
-  .brand { order: -2; }
+  .brand { order: -2; height: 44px; }
+  .brand-emblem { margin-right: 0; }
+  .search { flex: 1 1 0; min-width: 0; order: -1; margin-left: 0; }
+  #search-input { height: 40px; border-radius: 20px; padding-right: 10px; font-size: 14px; }
   .search-kbd { display: none; }
-  .yields { gap: 10px; }
-  /* Fades at the ends of the scrolling bar (ui/topbar.js sets .more-l / .more-r). Sticky pseudo-elements stay at
-     the visible edges; the negative margins cancel their width and the 10px flex gap so they add no scroll width. */
-  #topbar::before, #topbar::after {
-    content: ""; position: sticky; flex: none; align-self: stretch; width: 30px; z-index: 1; pointer-events: none;
-    opacity: 0; transition: opacity .15s;
+  .tb-buttons { gap: 6px; }
+  /* 36×34 buttons with 6px gaps: the ::after grows each touch area to 42×42 without overlapping its neighbours. */
+  #topbar .btn { position: relative; justify-content: center; min-width: 36px; height: 34px; padding: 0 8px; }
+  #topbar .btn::after { content: ""; position: absolute; inset: -4px -3px; }
+  .yields {
+    order: 99; flex: 0 0 calc(100% + 16px); margin: 0 -8px; padding: 0 8px; height: 41px; gap: 2px;
+    border-top: 1px solid rgba(201,164,92,.25); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain;
   }
-  #topbar::before { order: -3; left: 0; margin-right: -40px; background: linear-gradient(90deg, #1b2a3a 20%, rgba(27,42,58,0)); }
-  #topbar::after { order: 99; right: 0; margin-left: -40px; background: linear-gradient(270deg, #1b2a3a 20%, rgba(27,42,58,0)); }
-  #topbar.more-l::before, #topbar.more-r::after { opacity: 1; }
+  .yields::-webkit-scrollbar { display: none; }
+  /* ui/topbar.js sets .more-l / .more-r when the row has more to show past that end. */
+  .yields.more-r, .lens-quick.more-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+  .yields.more-l, .lens-quick.more-l { -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(270deg, #000 calc(100% - 28px), transparent); }
+  .yields.more-l.more-r, .lens-quick.more-l.more-r {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  }
+  .yield { flex: none; height: 40px; min-width: 44px; margin: 0; padding: 0 5px; }
+  .yield .caret { bottom: 5px; }
+
+  /* Every close button gets a touch area of 44×44 around its drawing (absolutely placed ones are already positioned). */
+  :where(.icon-btn) { position: relative; }
+  .icon-btn { width: 32px; height: 32px; }
+  .icon-btn::after { content: ""; position: absolute; inset: calc(50% - 22px); }
+  .lg-close { width: 28px; height: 28px; }
 
   #lens-area { left: 0; right: 0; bottom: 0; gap: 6px; align-items: stretch; z-index: 13; max-height: calc(100dvh - var(--topbar-h) - 8px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
   #lens-area::-webkit-scrollbar { display: none; }
   #lens-area > .lens-dock { position: sticky; bottom: 0; flex: none; }
   body.panel-open #lens-area { right: 0; }
   .lens-dock { border-radius: 10px 10px 0 0; border-left: none; border-right: none; border-bottom: none; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
-  .lens-quick { flex: 1; }
+  .lens-quick { flex: 1; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+  .lens-quick .lens-btn { scroll-snap-align: start; }
+  .lens-dock .lens-btn { min-width: 40px; min-height: 40px; justify-content: center; }
+  .res-toggle { margin-right: 0; }
+  /* A long active lens name gives way first; the legend above spells it out in full. */
+  .lens-quick .lens-btn.active span { max-width: 7em; overflow: hidden; text-overflow: ellipsis; }
   .res-toggle span, .lens-more:not(.lp-toggle) span:not(.caret) { display: none; }
   .map-layers-pop { margin: 0 8px; width: auto; align-self: stretch; }
   .ml-row { min-height: 42px; }
@@ -512,10 +535,10 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
   #minimap-wrap { display: none; bottom: 64px; left: 8px; }
   body.minimap-on #minimap-wrap { display: block; }
   .minimap-toggle {
-    display: grid; place-items: center; position: fixed; left: 8px; bottom: 60px; z-index: 11; width: 38px; height: 38px; padding: 0;
+    display: grid; place-items: center; position: fixed; left: 8px; bottom: 60px; z-index: 11; width: 40px; height: 40px; padding: 0;
     cursor: pointer; color: var(--gold-bright); border-radius: 50%;
   }
-  body.minimap-on .minimap-toggle { bottom: auto; top: 50px; }
+  body.minimap-on .minimap-toggle { bottom: auto; top: calc(var(--topbar-h) + 10px); }
   body.panel-open .minimap-toggle, body.panel-open #minimap-wrap { display: none; }
 
   #city-panel {
@@ -533,7 +556,7 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
   .sheet-grip { display: block; position: sticky; top: 0; z-index: 2; height: 18px; margin-bottom: -18px; touch-action: none; }
   .sheet-grip::before { content: ""; position: absolute; left: 50%; top: 6px; width: 44px; height: 4px; margin-left: -22px; border-radius: 2px; background: rgba(201,164,92,.6); }
   .cp-head { padding-top: 18px; touch-action: none; }
-  .cp-close { top: 14px; width: 32px; height: 32px; }
+  .cp-close { top: 14px; width: 32px; height: 32px; z-index: 3; }
   .cp-name { font-size: 21px; }
   .yield-tile .val { font-size: 13px; }
 
@@ -544,7 +567,7 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
   #pedia-nav button { width: auto; white-space: nowrap; padding: 6px 12px; }
   #pedia-body { padding: 14px 16px; }
   .help-card { padding: 16px; }
-  .toast { top: 50px; }
+  .toast { top: calc(var(--topbar-h) + 10px); }
 
   .yield-report {
     left: 0 !important; right: 0; width: auto; max-width: none; z-index: 28;

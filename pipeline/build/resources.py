@@ -30,6 +30,7 @@ from collections import defaultdict
 from ..core.paths import WEB_DATA
 from ..core.store import load_interim, write_web
 from .luoghi import Locator
+from .siti import comune_at
 
 REQUIRES = ["_world", "_comuni", "istat_confini", "jrc_ppdb", "unmig_idrocarburi", "mit_dighe", "ispra_miniere", "osm_batterie"]
 PRODUCES = ["resources.json"]
@@ -66,9 +67,9 @@ NUTS2 = {"ITC1": "PIE", "ITC2": "VDA", "ITC3": "LIG", "ITC4": "LOM", "ITH1": "TA
 # Comune names that are also ordinary words in plant names ("Rocca Rossa", "Ponte Albanito", "Lago Arancio"):
 # never used to place a plant.
 GENERIC_PLACES = {"ROSSA", "FOSSA", "CONTRADA", "LAGO", "PONTE", "COZZO", "TAVERNA", "SPINA", "GUARDIA"}
-DAM_USE = {"Idroelettrico": "hydroelectric", "Irriguo": "irrigation", "Potabile": "drinking water",
-           "Industriale": "industrial", "Laminazione": "flood control", "Nessun utilizzo attuale": "no current use",
-           "Varie": "mixed uses"}
+DAM_USE = {"Idroelettrico": "idroelettrico", "Irriguo": "irrigazione", "Potabile": "acqua potabile",
+           "Industriale": "industriale", "Laminazione": "laminazione delle piene", "Nessun utilizzo attuale":
+           "nessun utilizzo attuale", "Varie": "usi vari"}
 
 # --- active mines (ISPRA GeMMA). Type texts and details are Italian here: the frontend has no translation for them.
 MINERAL_IT = {"feldspar": "feldspato", "marl": "marna da cemento", "bentonite": "bentonite", "salt": "sale",
@@ -149,12 +150,25 @@ def _fmt(n: float) -> str:
     return f"{n:,.0f}"
 
 
-def _n(n: int, word: str) -> str:
-    return f"{n} {word}" if n == 1 else f"{n} {word}s"
+def _it(x: float, nd: int = 0) -> str:
+    """Italian digit grouping and decimal comma: 2.056.483 / 115,5."""
+    return f"{x:,.{nd}f}".replace(",", " ").replace(".", ",").replace(" ", ".")
+
+
+# Details of plants, concessions and dams are written in Italian: the site shows them as they are.
+FUEL_IT = {"gas": "gas", "coal": "carbone", "hydro": "idroelettrico", "pumped_storage": "pompaggio",
+           "geothermal": "geotermico", "wind": "eolico", "solar": "solare", "oil": "olio combustibile",
+           "coal-derived gas": "gas da carbone", "biomass": "biomasse", "waste": "rifiuti",
+           "other": "altri combustibili"}
+
+
+def _units(n: int) -> str:
+    return f"{n} gruppo" if n == 1 else f"{n} gruppi"
 
 
 def _years(y) -> str:
-    return "" if not y else (f", online {y[0]}" if y[0] == y[1] else f", online {y[0]}–{y[1]}")
+    return "" if not y else (f", in servizio dal {y[0]}" if y[0] == y[1] else
+                             f", entrati in servizio tra il {y[0]} e il {y[1]}")
 
 
 def _norm(s: str) -> str:
@@ -289,10 +303,10 @@ def power_plants(loc: Locator, places: Places, region_name: dict) -> tuple[list[
             for k, v in g[0]["fuels"].items():
                 if k != fuel:
                     others[k] += v["mw"]
-        also = [f"{k.replace('_', ' ')} {_fmt(v)} MW" for k, v in sorted(others.items(), key=lambda kv: -kv[1]) if v >= 1]
+        also = [f"{FUEL_IT.get(k, k)} {_it(v)} MW" for k, v in sorted(others.items(), key=lambda kv: -kv[1]) if v >= 1]
         region = region_name.get(lead["at"]["state"], lead["at"]["state"])
-        detail = (f"{_n(n_units, 'unit')}{_years([min(years), max(years)] if years else None)}, {region}"
-                  + (f"; also {', '.join(also)}" if also else ""))
+        detail = (f"{_units(n_units)}{_years([min(years), max(years)] if years else None)}, {region}"
+                  + (f"; anche {', '.join(also)}" if also else ""))
         if t == "coal_plant" and _norm(lead["name"]) in COAL_CLOSED:
             dropped_coal.append(lead["name"])
             continue
@@ -310,15 +324,15 @@ def power_plants(loc: Locator, places: Places, region_name: dict) -> tuple[list[
         if len(group) == 1:
             name = _recase(lead["name"])
             years = lead["fuels"][cat]["years"]
-            detail = f"{_n(lead['fuels'][cat]['units'], 'unit')}{_years([min(years), max(years)] if years else None)}, {region}"
+            detail = f"{_units(lead['fuels'][cat]['units'])}{_years([min(years), max(years)] if years else None)}, {region}"
         else:
             name = f"{_recase(lead['name'])} (+{len(group) - 1})"
-            detail = (f"{len(group)} plants incl. {_recase(lead['name'])} ({_fmt(lead['fuels'][cat]['mw'])} MW), "
-                      + ", ".join(_recase(r["name"]) for r in group[1:4]) + (" and more" if len(group) > 4 else "")
+            detail = (f"{len(group)} impianti, tra cui {_recase(lead['name'])} ({_it(lead['fuels'][cat]['mw'])} MW), "
+                      + ", ".join(_recase(r["name"]) for r in group[1:4]) + (" e altri" if len(group) > 4 else "")
                       + f"; {region}")
         placed_by = sorted({r["comune"] for r in group if r["comune"]})
         if placed_by:
-            detail += f"; placed at the comune named in the plant's name ({', '.join(placed_by)})"
+            detail += f"; collocato nel comune indicato nel nome dell'impianto ({', '.join(placed_by)})"
         x = sum(r["at"]["x"] * r["fuels"][cat]["mw"] for r in group) / mw
         y = sum(r["at"]["y"] * r["fuels"][cat]["mw"] for r in group) / mw
         items.append(_item(cat, name, {**lead["at"], "x": x, "y": y}, round(mw), detail))
@@ -365,6 +379,10 @@ def _holders(hs: list[dict]) -> str:
     return ", ".join(f"{name(h)} {h['share']:g}%" if h["share"] is not None else name(h) for h in hs)
 
 
+def _amount(v: float, kind: str) -> str:
+    return f"{_it(v, 1)} mln Sm³" if kind == "gas" else f"{_it(v)} t"
+
+
 def concessions(loc: Locator, by_name: dict) -> list[dict]:
     src = load_interim("unmig_idrocarburi")
     year = src["year"]
@@ -396,17 +414,18 @@ def concessions(loc: Locator, by_name: dict) -> list[dict]:
         for kind, value in kinds:
             other = [k for k in kinds if k[0] != kind]
             prev = (prod.get("gas_sm3" if kind == "gas" else "oil_kg") or {}).get(str(year - 1))
-            unit = "million Sm³" if kind == "gas" else "t"
             prev_v = None if prev is None else (round(prev / 1e6, 1) if kind == "gas" else round(prev / 1e3))
-            detail = (f"Production concession{' ' + t['code'] if t['code'] else ''}"
-                      + (f", awarded {t['year']}" if t["year"] else "")
+            # the value shown is the year's production: the detail names that year, then the one before
+            detail = (f"Concessione di coltivazione{' ' + t['code'] if t['code'] else ''}"
+                      + (f", conferita nel {t['year']}" if t["year"] else "")
                       + (f"; {_holders(t['holders'])}" if t["holders"] else "")
-                      + (f"; {t['area_km2']:,.0f} km²" if t["area_km2"] else "")
-                      + (f"; {year - 1}: {prev_v:,} {unit}" if prev_v is not None else "")
-                      + (f"; also {other[0][1]:,} {'million Sm³ of gas' if other[0][0] == 'gas' else 't of oil'}"
-                         if other else "")
-                      + (f"; offshore{' (' + t['zone'] + ')' if t.get('zone') and t['zone'].startswith('Zona') else ''}"
-                         ", shown on the nearest coast hex" if offshore else ""))
+                      + (f"; {_it(t['area_km2'])} km²" if t["area_km2"] else "")
+                      + f"; produzione {year}: {_amount(value, kind)}"
+                      + (f" ({year - 1}: {_amount(prev_v, kind)})" if prev_v is not None else "")
+                      + (f"; anche {_amount(other[0][1], other[0][0])} di "
+                         f"{'gas' if other[0][0] == 'gas' else 'petrolio'}" if other else "")
+                      + (f"; in mare{' (' + t['zone'] + ')' if t.get('zone') and t['zone'].startswith('Zona') else ''}"
+                         ", mostrata sull'esagono costiero più vicino" if offshore else ""))
             items.append(_item(kind, _recase(t["name"]), at, value, detail, filed))
     if off_map:
         print(f"    ! {len(off_map)} producing concessions too far offshore to place: {off_map}")
@@ -425,10 +444,10 @@ def reservoirs(loc: Locator, by_name: dict) -> list[dict]:
             missing.append(d["name"])
             continue
         at = next((a for _, a in spots if a["state"] == filed), spots[0][1])
-        built = (f", built {d['year_start']}–{d['year_end']}" if d["year_start"] and d["year_end"] and
-                 d["year_start"] != d["year_end"] else f", completed {d['year_end']}" if d["year_end"] else "")
-        use = DAM_USE.get(d["use"] or "", (d["use"] or "").lower() or "use not stated")
-        detail = (f"{use.capitalize()}; dam {d['height_m']:g} m high{built}"
+        built = (f", costruita nel {d['year_start']}-{d['year_end']}" if d["year_start"] and d["year_end"] and
+                 d["year_start"] != d["year_end"] else f", completata nel {d['year_end']}" if d["year_end"] else "")
+        use = DAM_USE.get(d["use"] or "", (d["use"] or "").lower() or "uso non indicato")
+        detail = (f"{use.capitalize()}; diga alta {d['height_m']:g} m{built}".replace(".", ",")
                   + (f"; {d['province']}" if d["province"] else ""))
         items.append(_item("reservoir", _recase(d["name"]), at, round(d["volume_mm3"], 1), detail, filed))
     if missing:
@@ -448,7 +467,7 @@ def _readable(text: str) -> str:
     return " ".join(word(w, k == 0) for k, w in enumerate(text.replace("`", "'").split()))
 
 
-def mines(loc: Locator, by_name: dict, official: dict) -> list[dict]:
+def mines(loc: Locator, by_name: dict, official: dict, comune_name: dict) -> list[dict]:
     items, off_map = [], []
     for m in load_interim("ispra_miniere")["mines"]:
         minerals = [x.strip() for x in m["commodity"].split(",") if x.strip()]
@@ -464,7 +483,14 @@ def mines(loc: Locator, by_name: dict, official: dict) -> list[dict]:
         area = int(area) if area is not None and area == int(area) else area
         names = " e ".join(MINERAL_IT.get(x, x) for x in minerals) if len(minerals) < 3 else ", ".join(
             MINERAL_IT.get(x, x) for x in minerals)
-        comune = ", ".join(official.get(_norm(c), _readable(c)) for c in m["comune"].split(","))
+        # ISPRA's comune field holds hamlets too ('Valbrutta', 'Podere Bechi'): the comune is the one holding the
+        # point, unless ISPRA lists real comuni that include it (a concession across several comuni).
+        listed = [official.get(_norm(c)) for c in m["comune"].split(",")]
+        here = comune_name.get(comune_at(loc, *loc.proj(m["lon"], m["lat"])))
+        if all(listed) and (here is None or here in listed):
+            comune = ", ".join(listed)
+        else:
+            comune = here or ", ".join(official.get(_norm(c), _readable(c)) for c in m["comune"].split(","))
         prov = _readable(m["province"]) if m["province"] else ""
         detail = (f"{names.capitalize()}; comune di {comune}" + (f" ({prov})" if prov and prov.lower() != comune.lower() else "")
                   + f"; {MINE_WORKING.get(m['working'], 'tipo di coltivazione non indicato')}; "
@@ -488,8 +514,9 @@ def batteries(loc: Locator, comune_name: dict) -> list[dict]:
         mw = int(mw) if mw is not None and mw == int(mw) else mw
         parts = [f"Gestore: {b['operator']}" if b["operator"] else "Gestore non indicato",
                  f"potenza {str(mw).replace('.', ',')} MW" if mw is not None else "potenza non indicata"]
-        if comune_name.get(at["county"]):
-            parts.append(f"comune di {comune_name[at['county']]}")
+        here = comune_at(loc, *loc.proj(b["lon"], b["lat"])) or at["county"]  # at["county"] rules the whole hex
+        if comune_name.get(here):
+            parts.append(f"comune di {comune_name[here]}")
         items.append(_item("battery", name, at, mw, "; ".join(parts)))
     if off_map:
         print(f"    ! {len(off_map)} batteries too far from Italian land to place: {off_map}")
@@ -555,8 +582,10 @@ def build() -> None:
     places = Places(comuni, vocab)
 
     plants, wind_note = power_plants(loc, places, region_name)
-    items = plants + concessions(loc, by_name) + reservoirs(loc, by_name) + mines(loc, by_name, {_norm(c["name"]): c["name"] for c in comuni})
-    items += batteries(loc, {c["geoid"]: c["name"] for c in comuni})
+    comune_name = {c["geoid"]: c["name"] for c in comuni}
+    items = plants + concessions(loc, by_name) + reservoirs(loc, by_name) + mines(
+        loc, by_name, {_norm(c["name"]): c["name"] for c in comuni}, comune_name)
+    items += batteries(loc, comune_name)
     all_types = make_types(wind_note)
     rank = {t["id"]: i for i, t in enumerate(all_types)}
     items.sort(key=lambda it: (rank[it["type"]], -(it["value"] or 0)))

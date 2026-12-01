@@ -43,14 +43,17 @@ class AgcomBbmap(Source):
         cov = idx["Copertura FTTH DESI"]
         fam = idx["Famiglie Residenti (calcolato)"]
         reached = idx["Famiglie raggiunte FTTH (calcolato)"]
-        comuni = {}
+        comuni, names = {}, {}
         for r in reader:
             if len(r) <= cov or not r[idx["pro_com"]].strip():
                 continue
             code = r[idx["pro_com"]].strip().zfill(6)
             comuni[code] = {"ftth": _pct(r[cov]), "households": _int(r[fam]), "reached": _int(r[reached])}
+            names[code] = [r[idx["Regione"]].strip(), r[idx["Comune"]].strip()]
         hh = sum(c["households"] or 0 for c in comuni.values())
         rc = sum(c["reached"] or 0 for c in comuni.values())
         print(f"    {len(comuni)} comuni; households reached by FTTH {rc:,} of {hh:,} ({rc / hh:.1%})")
+        # AGCOM codes the comuni as ISTAT does today: Sardinia's on the provinces of 2025, which the build matches by
+        # region and name, so the names travel with the figures.
         return {"vintage": "AGCOM Broadband Map, 3° trimestre 2026", "_files": [FILE], "comuni": comuni,
-                "italy": {"ftth": round(rc / hh, 4) if hh else None}}
+                "names": names, "italy": {"ftth": round(rc / hh, 4) if hh else None}}

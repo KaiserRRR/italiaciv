@@ -64,8 +64,12 @@ RX = {
 }
 NOT_MILITARY = re.compile(r"polizia|vigili del fuoco|protezione civile|dogana|questura|penitenziari|carcer|museo|musei|"
                           r"aeroclub|enav|telespazio|food programme|corpo forestale|forestale dello stato|tribunale|bunker")
-DISUSED = re.compile(r"^ex\b|\bex[ -]|in disuso|dismess|abbandonat|^14-18$")
-EXCLUDED_KINDS = {"bunker", "obstacle_course", "checkpoint", "exclusion_zone", "police"}
+NOT_MILITARY_NAME = re.compile(r"^vv f\b|^vvf\b")  # fire brigade
+DISUSED = re.compile(r"^ex\b|\bex[ -]|in disuso|dismess|abbandonat|^14-18$|\b1[45] 18$|\b191[4-8]\b|\btrince[ae]\b|"
+                     r"linea cadorna|grande guerra")  # remains of the First World War
+EXCLUDED_KINDS = {"bunker", "obstacle_course", "checkpoint", "exclusion_zone", "police", "trench"}
+EXCLUDED_TAGS = {"man_made": {"lighthouse"}, "amenity": {"fire_station", "prison"}, "tourism": {"museum", "attraction"}}
+LIFECYCLE = ("disused:", "abandoned:", "historic:", "was:")
 
 # Flagship installations on small land, widely known as among the main bases (fleet bases, the main US bases):
 # editorial, like the wonder landmarks, because no headcount per base is published. (exact OSM name, component)
@@ -102,15 +106,21 @@ TIER_RULE = (
     f"lies inside a larger site's boundary, a parcel under {BASE_KM2:g} km² sharing a hex and force with a larger "
     "site, and a second object with the same name within 20 km are folded into it and listed as its parts (areas "
     "are added only for parcels outside the larger boundary).")
-RANGE_RULE = (
-    f"The {RANGES_N} largest military boundaries (by land area, at least {RANGE_MIN_KM2:.0f} km²), drawn as restricted "
-    "ground. Their cells are the hexes whose centre lies inside the boundary; a boundary that covers no hex centre "
-    "is shown on the one hex holding its point. A hex is about 65 km², so small boundaries are drawn larger than "
-    "they are.")
+
+
+def range_rule(n: int) -> str:
+    """In Italian (the count changes with the data, so it cannot go through the translation table)."""
+    return (f"I {n} perimetri militari più estesi (per superficie a terra, almeno {RANGE_MIN_KM2:.0f} km²), disegnati "
+            "come terreno vincolato. Le loro celle sono gli esagoni il cui centro cade dentro il perimetro; un perimetro "
+            "che non copre alcun centro di esagono è mostrato sull'unico esagono che contiene il suo punto. Un esagono "
+            "misura circa 65 km², quindi i perimetri piccoli sono disegnati più grandi di quanto siano.")
+
+
 INSTALLATION_RULE = (
     "OpenStreetMap objects in Italy tagged landuse=military or military=barracks, base, airfield, naval_base, range, "
     "training_area or danger_area (and military points tagged barracks, base, airfield or naval_base). Left out: "
-    "objects tagged disused, abandoned or historic, or named 'ex …' or 'in disuso'; bunkers and obstacle courses; "
+    "objects tagged disused, abandoned, ruins, historic or memorial, or named 'ex …' or 'in disuso'; remains of the "
+    "First World War (trenches, the Linea Cadorna, names dated 1914-1918); bunkers and obstacle courses; lighthouses; "
     "and civil sites that OSM files as military (police, fire brigade, civil protection, customs, prisons, museums, "
     "flying clubs). Unnamed objects are kept only from the 'base' size up. Carabinieri local stations are police "
     "posts: below the 'base' size only Carabinieri regiments, battalions, schools, commands, groups and units are "
@@ -163,10 +173,12 @@ def component_of(t: dict) -> str:
 def _keep(t: dict) -> bool:
     if (t.get("military") or "") in EXCLUDED_KINDS:
         return False
-    if any((t.get(k) or "no") != "no" for k in ("disused", "abandoned")) or t.get("historic"):
+    if any((t.get(k) or "no") != "no" for k in ("disused", "abandoned", "ruins")) or t.get("historic") or t.get("memorial"):
+        return False
+    if any(k.startswith(LIFECYCLE) for k in t) or any(t.get(k) in v for k, v in EXCLUDED_TAGS.items()):
         return False
     name = plain(t.get("name"))
-    if DISUSED.search(name):
+    if DISUSED.search(name) or NOT_MILITARY_NAME.search(name):
         return False
     s = _text(t)
     if NOT_MILITARY.search(s) and not RX["carabinieri"].search(s):
@@ -176,6 +188,22 @@ def _keep(t: dict) -> bool:
 
 CC_KEEP = re.compile(r"reggiment|battaglion|scuola|legione|provincial|regional|generale|interregional|reparto|centro|"
                      r"gruppo|nucleo|elicotter|accademia|istitut|brigata|divisione")
+
+
+LOWER_WORDS = {"di", "del", "della", "dei", "degli", "delle", "da", "e", "in", "a", "al", "alla", "per", "con", "sul"}
+
+
+def _tidy(name: str) -> str:
+    """Single spaces; a name written all in capitals in sentence form, keeping short acronyms ('POL')."""
+    name = " ".join(name.split())
+    words = name.split()
+    if len(words) < 3 or name != name.upper() or not any(len(w) > 3 for w in words):
+        return name
+    out = []
+    for k, w in enumerate(words):
+        lw = w.lower()
+        out.append(lw if k and lw in LOWER_WORDS else w if len(w) <= 3 and w.isalpha() else w.capitalize())
+    return " ".join(out)
 
 
 def _tier(area, comp, curated):
@@ -201,7 +229,7 @@ def installations(loc: Locator, osm: dict):
             area = float(f"{land:.3g}") if land > 0 else None
         else:
             area = None
-        name = (t.get("name") or t.get("official_name") or "").strip()
+        name = _tidy(t.get("name") or t.get("official_name") or "")
         if not name and (area or 0) < BASE_KM2:
             dropped["unnamed and small"] += 1
             continue
@@ -371,6 +399,12 @@ def build() -> None:
     inst, folded = _fold(inst)
     dropped["folded into a larger site"] = folded
     finish(loc, inst)
+    names = {c["geoid"]: c["name"].split("/")[0] for c in load_interim("_comuni")["comuni"]}
+    unnamed = 0
+    for i in inst:  # after the folding and the ids, which treat every unnamed site alike
+        if i["name"] == "Area militare" and names.get(i["county"]):
+            i["name"] = f"Area militare di {names[i['county']]}"
+            unnamed += 1
     rngs = ranges(loc, inst)
     cities = cities_block(loc, inst, rngs)
     for i in inst:
@@ -392,9 +426,11 @@ def build() -> None:
                     "acs": None},
         "sources": ["osm_militare", "eurostat_cofog_defence"],
         "rule": CITY_RULE,
-        "rules": {"tier": TIER_RULE, "ranges": RANGE_RULE, "encampment": CITY_RULE, "installations": INSTALLATION_RULE,
-                  "components": COMPONENT_RULE, "names": "Names are the OSM 'name' tags as mapped; unnamed sites "
-                  "(kept only from the 'base' size up) are called 'Area militare'."},
+        "rules": {"tier": TIER_RULE, "ranges": range_rule(len(rngs)), "encampment": CITY_RULE,
+                  "installations": INSTALLATION_RULE, "components": COMPONENT_RULE,
+                  "names": "Names are the OSM 'name' tags as mapped (spaces tidied, names written all in capitals put "
+                  "in lower case); unnamed sites (kept only from the 'base' size up) are called 'Area militare' "
+                  "followed by the comune that holds their point."},
         "flagships": sorted({n for n, _, _ in FLAGSHIPS}),
         "caveats": CAVEATS,
         "components": COMPONENTS,
@@ -418,7 +454,7 @@ def build() -> None:
     tiers = Counter(i["tier"] for i in inst)
     comps = Counter(i["component"] for i in inst)
     print(f"    {len(inst)} installations ({', '.join(f'{v} {k}' for k, v in tiers.items())}); by force {dict(comps)}")
-    print(f"    left out: {dict(dropped)}")
+    print(f"    left out: {dict(dropped)}; {unnamed} unnamed sites named after their comune")
     found = {(plain(i["name"]), i["component"], i["state"]) for i in inst if i["curated"]}
     miss = [n for n, c, r in FLAGSHIPS if (plain(n), c, r) not in found]
     print(f"    {len(rngs)} ranges ({sum(len(r['cells']) for r in rngs)} hexes); {len(cities)} Encampment cities "

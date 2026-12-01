@@ -189,3 +189,12 @@
 .qv-open { width: 100%; justify-content: space-between; min-height: 38px; margin-bottom: 6px; font-size: 14px; }
 
 .qv-name:focus, .qv-zone:focus { outline: none; }
+
+.qv-seg[hidden] { display: none; }
+.qv-empty .qv-ctrl, .qv-empty .qv-attr, .qv-empty .qv-legend { display: none; }
+.qv-v-s { display: none; }
+@media (max-width: 400px) {
+  .qv-v-l { display: none; }
+  .qv-v-s { display: inline; }
+  .qv-sub { white-space: normal; }
+}

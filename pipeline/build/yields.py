@@ -122,8 +122,9 @@ def economy(members: list[dict], base_year_ok: bool = True, gdp_year: int | None
             vals = [jobs[k] for k in y["industries"]]
             yields[y["key"]] = None if any(v is None for v in vals) else sum(vals)
     with_base = [c for c in members if c["growth"] is not None and c["population"]]
-    now = sum(c["population"] for c in with_base)
-    then = sum(c["population"] / (1 + c["growth"]) for c in with_base)
+    # growth_pop: residents now within the comune's borders of the first year (a comune carved out since included)
+    now = sum(c.get("growth_pop") or c["population"] for c in with_base)
+    then = sum((c.get("growth_pop") or c["population"]) / (1 + c["growth"]) for c in with_base)
     return {
         "population": pop,
         "yields": yields,

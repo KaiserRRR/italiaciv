@@ -114,17 +114,15 @@ COMUNE_LENSES = {
         "source": "istat_cpa2011",
         "description": "Famiglie che vivono in un'abitazione di proprietà sul totale delle famiglie residenti, per "
         "comune, censimento 2011 (ISTAT, variabili per sezione di censimento A46-A48).",
-        "note": "Il dato comunale più recente raggiungibile è del 2011 (quello del 2021 sta sul server ISTAT che non "
-        "risponde); in Italia la quota è cambiata poco (72% nel 2011). I comuni senza dato prendono il valore 2021 della "
-        "provincia (Eurostat).",
+        "note": "Il dato per comune è del censimento 2011; in Italia la quota è cambiata poco da allora (72% nel 2011). "
+        "I comuni senza dato prendono il valore 2021 della provincia (Eurostat).",
     },
     "amenities": {
         "group": "life", "name": "Salute", "icon": "l-amenities", "emoji": "🩺",
         "unit": "indice (100 = provincia media)", "format": "float", "scale": "linear", "higher_is": "good",
         "ramp": ["#2a0c0c", "#6b2a1a", "#a8572a", "#d99a4a", "#eed58a", "#fbf6d8"], "source": "istat_bes",
-        "description": "Indice di salute della provincia (sta al posto del «Wellbeing» americano, fatto con quattro "
-        "indicatori sanitari delle contee): 100 + 10 × la media degli scarti standardizzati, sulle 107 province, di "
-        "speranza di vita alla nascita (2024), mortalità evitabile 0-74 anni e mortalità per tumore 20-64 anni (2022), "
+        "description": "Indice di salute della provincia: 100 + 10 × la media degli scarti standardizzati, sulle 107 "
+        "province, di speranza di vita alla nascita (2024), mortalità evitabile 0-74 anni e mortalità per tumore 20-64 anni (2022), "
         "le due mortalità con il segno rovesciato. ISTAT, Bes dei territori 2025.",
         "note": "Dato provinciale: tutti i comuni di una provincia hanno lo stesso valore. Misura esiti di salute, non "
         "la felicità.",
@@ -135,9 +133,8 @@ COMUNE_LENSES = {
         "higher_is": "bad", "ramp": ["#1a0505", "#4a0f0f", "#80201a", "#b8452b", "#e07b54", "#f9c9a8"],
         "source": "istat_bes",
         "description": "Ricoveri dei residenti in ospedali di un'altra regione sul totale dei loro ricoveri, 2023 "
-        "(ISTAT, Bes dei territori 2025, emigrazione ospedaliera). Sta al posto dei «senza assicurazione sanitaria» "
-        "americani: in Italia il Servizio sanitario copre tutti, e la misura dell'accesso alle cure è quanto bisogna "
-        "spostarsi per averle.",
+        "(ISTAT, Bes dei territori 2025, emigrazione ospedaliera). In Italia il Servizio sanitario copre tutti: la "
+        "misura dell'accesso alle cure è quanto bisogna spostarsi per averle.",
         "note": "Dato provinciale. Nelle province di confine e nelle piccole regioni parte delle cure fuori regione è "
         "solo il viaggio verso l'ospedale più vicino.",
     },
@@ -146,7 +143,9 @@ COMUNE_LENSES = {
         "unit": "variazione dei residenti, 2020–2025", "format": "pct", "scale": "linear", "higher_is": "neutral",
         "ramp": ["#67001f", "#d6604d", "#f4a582", "#f7f7f7", "#92c5de", "#2166ac"], "source": "istat_popolazione",
         "description": "Residenti al 1° gennaio 2025 ÷ residenti al 1° gennaio 2020 − 1 (ISTAT, POSAS).",
-        "note": "I comuni nati da una fusione dopo il 2020 non hanno il dato 2020 col nuovo codice e restano fuori.",
+        "note": "I comuni nati da una fusione dopo il 2020 si confrontano con la somma dei comuni che li hanno formati. "
+        "Un comune staccato da un altro dopo il 2020 (Misiliscemi da Trapani, nel 2021) resta senza dato, e il comune "
+        "d'origine si misura sui confini del 2020, contando anche i residenti del comune nuovo.",
     },
     "age": {
         "group": "people", "name": "Età mediana", "icon": "l-age", "emoji": "🎂",
@@ -180,8 +179,8 @@ HOME_ZONES = {
     "stato normale (o del tipo più comune nella zona), mediato sui punti dell'esagono. Le zone rurali contano solo dove "
     "non arriva una zona abitata, così un esagono con un paese ha il prezzo delle sue case, non dei suoi campi.",
     "note": "Quotazioni indicative dell'Agenzia, non prezzi di singole vendite. 7.868 comuni su 7.896 sono del 1° "
-    "semestre 2026; 2 (Lirio e San Teodoro) restano al 2° semestre 2018 e 26 non hanno quotazione. Avvicinandosi, il layer «Prezzi delle "
-    "case» mostra le zone una per una.",
+    "semestre 2026; 2 (Lirio e San Teodoro) restano al 2° semestre 2018 e 26 non hanno quotazione. Avvicinandosi, il livello «Prezzi "
+    "delle case» mostra le zone una per una.",
 }
 
 FIELD = {"homeownership": "homeownership", "age": "median_age", "poverty": "low_income", "bachelors": "graduates_25_64", "home": "home_m2",
@@ -343,8 +342,8 @@ COMUNE_LENSES["veterans"] = {
     "ramp": ["#0d1a12", "#1f3d2a", "#3b6340", "#6b8a4e", "#a9b46a", "#ece2a6"], "source": "mef_pensioni_guerra",
     "description": "Pensioni di guerra in pagamento a ottobre 2026 (MEF, Dipartimento dell'Amministrazione Generale) ogni "
     "10.000 residenti della provincia: pensioni dirette agli invalidi e di reversibilità a vedove, orfani e genitori, "
-    "di militari e civili, comprese quelle per i perseguitati politici e per i reduci dei campi di concentramento. Sta al "
-    "posto dei veterani americani: in Italia una statistica dei veterani non esiste, e questo non è il loro numero.",
+    "di militari e civili, comprese quelle per i perseguitati politici e per i reduci dei campi di concentramento. In "
+    "Italia una statistica dei veterani non esiste, e questo non è il loro numero.",
     "note": "Dato provinciale: tutti i comuni di una provincia hanno lo stesso valore. Conta le partite, cioè le pensioni "
     "pagate, non le persone, e la provincia è quella dell'ufficio pagatore, non per forza quella di residenza. Le "
     "province nate dopo il 1992 hanno il valore dell'ufficio da cui derivano (Monza e Lodi con Milano, Lecco con Como, "

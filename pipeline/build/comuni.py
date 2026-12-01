@@ -117,6 +117,24 @@ def _norm(s: str) -> str:
     return NUTS_ALIAS.get(s, s)
 
 
+def recode_by_name(table: dict, names: dict, bounds: dict, final, today: set) -> dict:
+    """{code: record} -> the same records on the map's codes, matching by region and name the codes neither the map
+    nor the ISTAT changes table knows (Sardinia renumbered all its comuni with the provinces of 2025)."""
+    region = {s["fips"]: _norm(s["name"].split("/")[0]) for s in bounds["states"]}
+    by_name = {(region[c["state_fips"]], _norm(c["name"])): c["geoid"] for c in bounds["counties"]}
+    out, matched = {}, 0
+    for code, rec in table.items():
+        if final(code) not in today and code in names:
+            reg, name = names[code]
+            g = by_name.get((_norm(reg.split("/")[0]), _norm(name)))
+            if g:
+                code, matched = g, matched + 1
+        out[code] = rec
+    if matched:
+        print(f"    {matched} comuni matched by region and name (codes newer than the map's)")
+    return out
+
+
 WELLBEING = [("life_expectancy", 1), ("avoidable_mortality", -1), ("cancer_mortality", -1)]
 
 
@@ -192,7 +210,7 @@ def comune_values(pop: dict | None, irpef: dict | None) -> dict:
     out = {"series": pop.get("series") if pop else None, "split_from": pop.get("split_from") if pop else None,
            "ages": pop.get("ages") if pop else None,
            "population": None, "median_age": None, "over65": None, "under15": None, "foreign_born": None,
-           "growth": None, "income": None, "taxpayers": None, "income_total": None}
+           "growth": None, "growth_pop": None, "income": None, "taxpayers": None, "income_total": None}
     if pop:
         p = pop["population"]
         out["population"] = p
@@ -202,8 +220,9 @@ def comune_values(pop: dict | None, irpef: dict | None) -> dict:
             out["under15"] = round(pop["under15"] / p, 4)
             out["foreign_born"] = round(pop["foreign"] / p, 4)
         base = pop.get("population_base")
-        if base:
-            g = p / base - 1
+        if base and p:
+            out["growth_pop"] = pop.get("growth_pop") or p  # residents now within the borders of the first year
+            g = out["growth_pop"] / base - 1
             out["growth"] = round(g, 4) if abs(g) <= GROWTH_CAP else None
     if irpef and irpef.get("taxpayers") and irpef.get("income_total") is not None:
         out["income"] = round(irpef["income_total"] / irpef["taxpayers"])
@@ -227,8 +246,15 @@ def restate(pops: dict, irpef: dict, pop: dict, moves: dict, splits: dict) -> tu
     for g, rec in pops.items():
         series = [agg[y].get(g) for y in years]
         parent = splits.get(g)
-        out[g] = {**rec, "series": series, "population_base": series[0],
+        out[g] = {**rec, "series": series, "population_base": series[0], "growth_pop": rec["population"],
                   "split_from": parent[0] if parent and final(parent[0]) in today else None}
+    # A comune carved out after the first year (Misiliscemi from Trapani, 2021) was inside its parent then: the
+    # parent's change is measured on its old borders, adding the new comune's residents back.
+    for g, rec in out.items():
+        p = rec["split_from"]
+        if p and rec["population_base"] is None and out[final(p)]["growth_pop"] is not None:
+            out[final(p)]["growth_pop"] += rec["population"] or 0
+            print(f"    {rec.get('name', g)} added back to {out[final(p)].get('name', p)} for the change since {years[0]}")
     inc: dict = {}
     for code, rec in irpef.items():
         f = final(code)
@@ -249,7 +275,8 @@ def build() -> None:
     final = make_final(variazioni["moves"], set(pops))
     indic = restate_mean(load_interim("istat_indicatori")["comuni"], final)
     pend = restate_sum(load_interim("istat_pendolarismo")["comuni"], final)
-    fibre = restate_mean(load_interim("agcom_bbmap")["comuni"], final)
+    agcom = load_interim("agcom_bbmap")
+    fibre = restate_mean(recode_by_name(agcom["comuni"], agcom.get("names", {}), bounds, final, set(pops)), final)
     omi = restate_mean(load_interim("omi_quotazioni")["comuni"], final)
     try:  # OMI 2026 from the GEOPOI service (omi_geopoi, today's codes); the 2018 file fills comuni it lacks
         omi_new = load_interim("omi_geopoi")["comuni"]
@@ -460,7 +487,7 @@ def build() -> None:
         ("median_age", "Median age", "years", "years", "neutral", "istat_popolazione", "Median age of the residents."),
         ("over65", "Over 65", "pct", "share of residents", "neutral", "istat_popolazione", "Residents aged 65 or more."),
         ("foreign_born", "Foreign residents", "pct", "share of residents", "neutral", "istat_popolazione", "Residents with a foreign citizenship."),
-        ("growth", "Population change", "pct", "change over five years", "neutral", "istat_popolazione", "Residents now ÷ residents five years earlier − 1 (null for comuni merged since)."),
+        ("growth", "Population change", "pct", "change over five years", "neutral", "istat_popolazione", "Residents now ÷ residents five years earlier − 1, on the borders of five years earlier (null for a comune carved out since)."),
         ("forest", "Forest", "pct", "share of land", "neutral", "worldcover", "Tree cover share, mean over the comune's hex samples."),
         ("crop", "Cropland", "pct", "share of land", "neutral", "worldcover", "Cropland share, mean over the comune's hex samples."),
         ("developed", "Built-up", "pct", "share of land", "neutral", "worldcover", "Built-up share, mean over the comune's hex samples."),

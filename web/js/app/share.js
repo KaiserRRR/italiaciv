@@ -132,7 +132,28 @@ export function composeImage(info, { height = IMG_H } = {}) {
   spaced(ctx, 1.5);
   ctx.fillText((lens ? "LENTE " + lens.name : "Terreno").toUpperCase(), mx + 50, cy - 8);
   spaced(ctx, 0);
-  if (lens?.ramp?.length) {
+  if (lens?.format === "category" && lens.categories?.length) {
+    // Swatches with their names, as the on-screen legend, flowing onto a second row when they do not fit.
+    const x0 = mx + 50, maxX = mx + 440, sw = 12;
+    let x = x0, y = cy + 4;
+    ctx.font = `14px ${SANS}`;
+    ctx.textAlign = "left";
+    for (const [k, c] of lens.categories.entries()) {
+      const name = fit(ctx, c.name, maxX - x0 - sw - 6);
+      const w = sw + 6 + ctx.measureText(name).width;
+      if (x > x0 && x + w > maxX) {
+        x = x0;
+        y += 22;
+      }
+      ctx.fillStyle = "rgba(0,0,0,.6)";
+      ctx.fillRect(x - 1, y - 1, sw + 2, sw + 2);
+      ctx.fillStyle = c.color || lens.ramp?.[k] || "#888";
+      ctx.fillRect(x, y, sw, sw);
+      ctx.fillStyle = "#d8cba8";
+      ctx.fillText(name, x + sw + 6, y + sw - 1);
+      x += w + 16;
+    }
+  } else if (lens?.ramp?.length) {
     const rx = mx + 50, ry = cy + 4, rw = 330, rh = 12;
     const rg = ctx.createLinearGradient(rx, 0, rx + rw, 0);
     lens.ramp.forEach((c, i) => rg.addColorStop(i / (lens.ramp.length - 1), c));

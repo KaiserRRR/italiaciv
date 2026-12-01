@@ -74,6 +74,16 @@ La ricerca delle fonti, voce per voce, è in `ricerca/`.
   compaiono. Mancano anche i minerali metallici (oro, rame, ferro...): non ci sono miniere attive di questi nel dato ISPRA.
 - **Merce per singola rotta**: non esiste. Eurostat e ISTAT non pubblicano i flussi tra regioni incrociati con la merce; le rotte ferroviarie non hanno merce e la merce su strada è solo per regione di carico.
 - **Veterani**: in Italia non esiste una statistica dei veterani. La lente «Pensioni di guerra» mostra le pensioni di guerra pagate dal MEF per provincia (ottobre 2026), non i veterani; Massa-Carrara ed Enna non hanno un ufficio pagatore nel file e restano senza dato.
+- **Fibra in Alto Adige**: nella Broadband Map AGCOM 93 dei 116 comuni della provincia di Bolzano hanno una copertura
+  FTTH sotto il 5%, 71 dei quali zero (Vipiteno, Castelrotto, Brennero e Racines compresi): è il dato dichiarato dagli operatori alla fonte, non
+  un errore di aggancio. I comuni della Sardegna, che AGCOM elenca con i codici ISTAT delle province del 2025, sono
+  agganciati per regione e nome.
+- **Variazione dei residenti di Misiliscemi**: il comune è nato nel 2021 da Trapani e non ha il dato 2020; la variazione
+  di Trapani è calcolata sui confini del 2020, contando anche i residenti di Misiliscemi.
+- **Anno di entrata in servizio di alcune centrali**: il JRC non lo indica per molti gruppi, e per due gruppi a gas
+  (Enipower Ravenna, Pomigliano d'Arco) scrive 1899, un valore segnaposto che la mappa non mostra.
+- **Siti militari**: OpenStreetMap non è un registro; fari, caserme abbandonate, ruderi e resti della Grande guerra sono
+  esclusi, e le 40 aree militari senza nome portano il nome del comune che le contiene («Area militare di Grosseto»).
 - **Personale e spesa militare per regione**: non pubblicati.
 - **Visitatori dei parchi nazionali**: non esistono; i parchi sono ordinati per superficie.
 - Le pagine dev (`web/dev/`) e i controlli `pipeline check` sono quelli americani, in `archivio_usa/`.

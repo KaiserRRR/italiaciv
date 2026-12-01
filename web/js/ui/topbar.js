@@ -19,13 +19,14 @@ export function renderTopbar(nation) {
   const check = () => el.classList.toggle("clipped", el.scrollWidth > el.clientWidth + 1);
   if (typeof ResizeObserver === "function") new ResizeObserver(check).observe(el);
   check();
-  watchBarOverflow(document.getElementById("topbar"));
+  watchOverflow(el);
+  watchOverflow(document.getElementById("lens-quick"));
   document.getElementById("turn").innerHTML = `Turno <b>${esc(nation.year ?? "")}</b> · ${esc(nation.vintage || "")}`;
 }
 
-// Phones scroll the whole bar sideways. Mark which ends have more to show (.more-l / .more-r) so CSS can fade
-// them: without a cue the yields look cut off after the second or third value.
-function watchBarOverflow(bar) {
+// On phones the yields row and the quick-lens row scroll sideways. Mark which ends have more to show
+// (.more-l / .more-r) so CSS can fade them: without a cue the last value looks cut off.
+function watchOverflow(bar) {
   if (!bar || bar.dataset.overflowWatch) return;
   bar.dataset.overflowWatch = "1";
   let raf = 0;
