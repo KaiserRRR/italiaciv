@@ -87,6 +87,8 @@ const SHRINK_TRIES = 4;
 // ...and on a phone only from this population up: from 250 000 a phone view of the Po valley turned a third of its
 // plates small (desktop views stay well under a third).
 const SHRINK_POP = 400000;
+// On a phone the national view has room for names only: more plates fit, so the count budget grows.
+const SLIM_BUDGET = 1.7;
 // Plate-against-plate tests the repairs (moving and reducing plates) may spend per frame; past it a city that has no
 // free spot is dropped at once. The biggest cities come first, so they keep the budget.
 const REPAIR_WORK = 60000;
@@ -710,7 +712,8 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
   // 0.3, sized on US metros far apart; Italian provinces sit closer, and a regional view left out capoluoghi with
   // room to spare. Collisions still keep the plates apart.
   const unit = L === LAYOUTS.compact ? 170 * 50 : 320 * 90;
-  const budget = Math.max(6, Math.round(((cam.w * cam.h) / unit) * (L === LAYOUTS.compact ? 0.6 : 1.2)));
+  const slim = cam.w < 700 && L === LAYOUTS.compact;
+  const budget = Math.max(6, Math.round(((cam.w * cam.h) / unit) * (L === LAYOUTS.compact ? 0.6 : 1.2) * (slim ? SLIM_BUDGET : 1)));
   const tierMax = Math.max(3, Math.min(TIER_MAX, Math.round((cam.w * cam.h) / TIER_AREA)));
   const t = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
   const scale = t ? Math.max(0.5, Math.round(Math.hypot(t.a, t.b) * 4) / 4) : 1;
@@ -918,6 +921,7 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
     const e = { city, pinned, focused, sx, sy, m, badge0: badges && showYields ? badgeFor(badges, city) : null };
     size(e, showYields && m.parts.length > 0 && tierOk);
     if (e.tiered && blocked(layout(e, SPOTS[0], false))) size(e, false); // no room for the yield row: one-line plate
+    if (slim && !pinned && city !== hov) toMini(e);
     // Dense regions (the Po valley, Puglia): a neighbour's plate is in the way, so try beside and under the city,
     // then make room by moving a neighbour's plate, before giving up.
     const spot = spotsOf(e).find((s) => {
@@ -946,7 +950,7 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
     }
     placed.push(e);
     const onScreen = e.x + e.width > 0 && e.x < cam.w && e.y + e.height > 0 && e.y < cam.h;
-    if (!pinned && onScreen && !e.mini) { // the count budget is for full plates: a reduced one only fills a gap
+    if (!pinned && onScreen && (slim || !e.mini)) { // the count budget is for full plates: a reduced one only fills a gap
       shown++;
       if (e.tiered && city !== hov) tiers++;
     }
