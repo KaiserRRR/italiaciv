@@ -67,7 +67,7 @@ export function distinctShortNames(zones) {
     if (count.get(first[i]) === 1 || keep.has(i)) return first[i];
     for (const part of nameParts(z.d)) {
       if (clip(part) === first[i] || ROAD.test(part) || /^tra\s/i.test(part)) continue;
-      const c = clip(GENERIC.test(part) || /^centro storico$/i.test(part) ? `${first[i]} (${part.toLowerCase()})` : part);
+      const c = clip(GENERIC.test(part) || /^centro storico$/i.test(part) ? `${first[i]} (${part.toLowerCase()})` : bounded(z) ? `${first[i]} – ${part}` : part);
       if (!taken.has(c)) { taken.add(c); return c; }
     }
     return clip(`${first[i]} ${z.z}`);

@@ -629,6 +629,17 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
   const badges = state.cityBadges || null; // Map id → {label, color}: the city-type tab on tiered banners
   const hit = (r, p) => r.x < p.x + p.w && p.x < r.x + r.w && r.y < p.y + p.h && p.y < r.y + r.h;
   const blocked = (r, skip = null) => placed.some((e) => e !== skip && hit(r, e.rect));
+  // Screen areas a plate must not go under: the lens dock and the minimap, in canvas css px.
+  const walls = [];
+  if (typeof document !== "undefined" && ctx.canvas?.isConnected) {
+    const c = ctx.canvas.getBoundingClientRect();
+    for (const id of ["lens-area", "minimap-wrap"]) {
+      const el = document.getElementById(id);
+      const r = el && !el.hidden ? el.getBoundingClientRect() : null;
+      if (r && r.width > 0 && r.height > 0) walls.push({ x: r.left - c.left, y: r.top - c.top, w: r.width, h: r.height });
+    }
+  }
+  const walled = (rect) => { if (walls.some((q) => hit(rect, q))) rect.off = true; return rect; };
   const rejected = []; // on-screen cities dropped for want of room: {sx, sy, reach, wt, pop, cap}
   const dropped = [];
   let shown = 0, tiers = 0, townRepairs = TOWN_REPAIRS;
@@ -642,6 +653,7 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
       const x = Math.round(beside > 0 ? sx + gap : sx - gap - width), y = Math.round(sy - height / 2);
       const rect = { x: x - POINTER - GAP_X, y: y - GAP_Y, w: width + 2 * (POINTER + GAP_X), h: height + 2 * GAP_Y };
       if (x < bx0 + EDGE || x + width > bx1 - EDGE) rect.off = true; // no sliding here: it would leave the city
+      walled(rect);
       if (apply) Object.assign(e, { x, y, ptr: null, rect, below: false, beside });
       return rect;
     }
@@ -664,6 +676,7 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
       y = Math.round(sy - Math.max(10, Rpx * (cityIsDot(e.city, Rpx) ? 0.55 : 0.75)) - height);
       rect = { x: x - GAP_X, y: y - GAP_Y - tab, w: width + 2 * GAP_X, h: height + POINTER + 2 * GAP_Y + tab };
     }
+    walled(rect);
     if (apply) Object.assign(e, { x, y, ptr, rect, below, beside: 0 });
     return rect;
   };
