@@ -88,10 +88,15 @@ const SHRINK_TRIES = 4;
 // plates small (desktop views stay well under a third).
 const SHRINK_POP = 400000;
 // On a phone the national view has room for names only: more plates fit, so the count budget grows.
-const SLIM_BUDGET = 1.7;
+const SLIM_BUDGET = 4;
+// In the national view a dropped capoluogo shades smaller capoluoghi only this share of the screen's short side
+// away: with the wide shade one dropped Brescia emptied the Po valley of twenty capoluoghi that had room.
+const CAP_SHADE = 0.07;
 // Plate-against-plate tests the repairs (moving and reducing plates) may spend per frame; past it a city that has no
 // free spot is dropped at once. The biggest cities come first, so they keep the budget.
 const REPAIR_WORK = 60000;
+// The national view holds a hundred plates at most, so a deeper search stays cheap there.
+const REPAIR_WORK_NATIONAL = 400000;
 
 // Frame metals: [top, middle, bottom]
 const BRONZE = ["#ecd08a", "#a8833f", "#4f3a1b"];
@@ -712,7 +717,8 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
   // 0.3, sized on US metros far apart; Italian provinces sit closer, and a regional view left out capoluoghi with
   // room to spare. Collisions still keep the plates apart.
   const unit = L === LAYOUTS.compact ? 170 * 50 : 320 * 90;
-  const slim = cam.w < 700 && L === LAYOUTS.compact;
+  const national = L === LAYOUTS.compact, slim = cam.w < 700 && national;
+  const workCap = national ? REPAIR_WORK_NATIONAL : REPAIR_WORK, capShade = CAP_SHADE * Math.min(cam.w, cam.h);
   const budget = Math.max(6, Math.round(((cam.w * cam.h) / unit) * (L === LAYOUTS.compact ? 0.6 : 1.2) * (slim ? SLIM_BUDGET : 1)));
   const tierMax = Math.max(3, Math.min(TIER_MAX, Math.round((cam.w * cam.h) / TIER_AREA)));
   const t = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
@@ -802,7 +808,7 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
   const relocate = (movers, avoid, moving, depth) => {
     const moves = [];
     for (const p of movers) {
-      if (p.pinned || work > REPAIR_WORK) return null;
+      if (p.pinned || work > workCap) return null;
       let found = null;
       for (const s of spotsOf(p)) {
         const r = layout(p, s, false);
@@ -825,7 +831,7 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
   // may move too), so the bigger city gets in.
   const repair = (e, depth, most) => {
     for (const spot of spotsOf(e)) {
-      if (work > REPAIR_WORK) return false;
+      if (work > workCap) return false;
       const r = layout(e, spot, false);
       if (r.off) continue;
       const inWay = inWayOf(r, null, most);
@@ -910,6 +916,7 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
     const wt = placeWeight(city), pop = city.population || 0, cap = isCapoluogo(city);
     const shades = (r) => {
       const d = Math.hypot(sx - r.sx, sy - r.sy);
+      if (national && cap) return r.cap && r.pop > pop && d < capShade;
       if (r.cap && d < r.wide && r.pop >= pop * WIDE_POP && (cap || r.pop >= BIG)) return true;
       return d < r.reach && (cap ? r.cap && r.pop > pop : r.wt >= wt * SHADOW);
     };

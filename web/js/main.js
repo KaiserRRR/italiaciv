@@ -860,6 +860,7 @@ async function main() {
       mmBtn.setAttribute("aria-pressed", String(on));
       mmBtn.setAttribute("aria-label", on ? "Nascondi la minimappa" : "Mostra la minimappa");
       minimap.draw();
+      requestDraw(); // the plates keep clear of the minimap: place them again
     };
   }
 

@@ -466,6 +466,14 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
   /* With a panel open there is no room for the dock beside the minimap: hide the minimap, give the dock the width. */
   body.panel-open #minimap-wrap { display: none; }
   body.panel-open #lens-area { left: calc(12px + var(--dock-left, 0px)); }
+  /* On a tablet held upright the minimap would cover Sardinia: it folds into its button, as on phones. */
+  #minimap-wrap { display: none; bottom: 60px; }
+  body.minimap-on:not(.panel-open) #minimap-wrap { display: block; }
+  .minimap-toggle {
+    display: grid; place-items: center; position: fixed; left: 12px; bottom: 12px; z-index: 11; width: 40px; height: 40px; padding: 0;
+    cursor: pointer; color: var(--gold-bright); border-radius: 50%;
+  }
+  body.panel-open .minimap-toggle { display: none; }
 }
 /* The yields row gives way first when the bar is short of room (topbar.js marks it .clipped). Phones scroll the
    whole bar instead. */
