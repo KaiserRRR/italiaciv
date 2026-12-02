@@ -1,6 +1,7 @@
 // Shared building blocks for the city and state panels (both render into #city-panel).
 import { compact, dollars, esc, int, money, pct, yieldValue } from "../format.js";
 import { icon, glyph } from "./icon.js";
+import { riquadroSostieni } from "../ext/custodi/sostieni.js";
 
 // Industry → a "district" glyph: SVG icons i-<key> from icons.js; these emoji are only the fallback.
 export const DISTRICT_ICON = {
@@ -145,6 +146,7 @@ export function showPanel(spec) {
       ${spec.headExtra || ""}
     </div>
     ${spec.sections.filter(Boolean).map((s) => `<section class="cp-section"><h3>${s.title}</h3>${s.html}</section>`).join("")}
+    ${riquadroSostieni(spec.kind === "state" ? "regione" : "citta")}
     <div class="cp-foot">${spec.foot || ""} <a href="#" data-pedia>Almanacco ›</a></div>`;
   panel.hidden = false;
   panel.scrollTop = 0;

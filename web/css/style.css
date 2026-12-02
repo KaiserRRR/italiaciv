@@ -278,6 +278,11 @@ button.chip:hover { background: rgba(201,164,92,.2); }
 .cp-section p.muted { font-size: 12px; margin: 4px 0; }
 .cp-foot { padding: 10px 16px 0; font-size: 11px; color: var(--ink-dim); }
 .cp-foot a { color: var(--gold); cursor: pointer; }
+.sostieni-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 14px 0 0; padding: 10px 12px; border-radius: 6px; background: rgba(201,164,92,.1); border: 1px solid rgba(201,164,92,.3); }
+.sostieni-box p { flex: 1 1 190px; margin: 0; font-size: 14px; line-height: 1.4; }
+.sostieni-btn.btn { min-height: 44px; padding: 8px 16px; font-size: 15px; justify-content: center; text-decoration: none; }
+#city-panel > .sostieni-box { margin: 12px 16px 4px; }
+@media (max-width: 700px) { .sostieni-btn.btn { flex: 1 1 100%; } }
 
 /* ---------- lenses ---------- */
 /* left: 266px keeps the area clear of the 252px-wide minimap; it never overlaps it. */

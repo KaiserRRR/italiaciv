@@ -1,6 +1,7 @@
 // HTML of the fixed card of the Quartieri view: the zone card and the comune card (medians and ranking).
 import { esc } from "../../format.js";
 import { FASCIA, n0, n1 } from "./names.js";
+import { riquadroSostieni } from "../custodi/sostieni.js";
 import { MISURA, INCOME_NOTE, NO_ESTIMATE, compare, rankOf, rankText, example, sourceRows } from "./metrics.js";
 
 const NOTE = "Quotazioni indicative dell'Agenzia delle Entrate, non prezzi di vendita. Il rendimento è lordo: non toglie tasse, spese e periodi sfitti.";
@@ -72,6 +73,7 @@ export function zoneCard(ctx, q) {
     <p class="qv-hint">${used && used !== src.ref
       ? `La tipologia di riferimento, ${esc(z.t)}, non ha quotazioni: il valore in alto è quello di ${esc(used[0])}${used[1] !== "NORMALE" ? ` (stato ${esc(used[1].toLowerCase())})` : ""}, in evidenza, usato anche per i colori.`
       : `In evidenza la tipologia di riferimento (${esc(z.t)}): è quella usata per i numeri in alto e per i colori.`}</p>` : ""}
+    ${riquadroSostieni("zona")}
     ${source(ctx, z)}
   </div>`;
 }
@@ -95,6 +97,7 @@ export function comuneCard(ctx) {
     ${ctx.zones.length > 1 ? `<div class="qv-list-head"><h3>Classifica per ${m}</h3>
       <button type="button" class="qv-sort" data-act="sort" aria-label="Ordine della classifica">${ctx.dir === "asc" ? "Dal più basso ▴" : "Dal più alto ▾"}</button></div>` : ""}
     <ol class="qv-list">${rows}</ol>
+    ${riquadroSostieni("comune")}
     ${source(ctx, null)}
   </div>`;
 }
