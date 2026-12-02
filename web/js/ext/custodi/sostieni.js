@@ -1,7 +1,7 @@
 import { esc } from "../../format.js";
 
 // Donation page link (e.g. Ko-fi); leave it empty to turn every "Sostieni" link off.
-export const SOSTIENI_URL = "";
+export const SOSTIENI_URL = "https://ko-fi.com/italiaciv";
 
 export const IMPORTI = [5, 20, 50];
 
